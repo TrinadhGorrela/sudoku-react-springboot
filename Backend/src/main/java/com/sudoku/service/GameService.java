@@ -30,16 +30,17 @@ public class GameService {
     @Autowired
     private GameMapper gameMapper;
 
+    @Autowired
+    private UserService userService;
+
     @Transactional
-    public GameState createGame(String difficulty) {
+    public GameState createGame(String difficulty, Long userId) {
         int[][] solution = CompletedBoardGenerator.puzzle();
         int[][] puzzle   = PuzzleGenerator.generatePuzzle(solution, difficulty);
 
         Game game = new Game();
         game.setGameId(generateGameId());
-        if (game.getUserId() == null) {
-            game.setUserId(0L);
-        }
+        game.setUserId(userId != null ? userId : 0L);
         game.setDifficulty(difficulty);
         game.setPuzzleJson(gameMapper.serializeBoard(puzzle));
         game.setCurrentBoardJson(gameMapper.serializeBoard(BoardUtils.copyBoard(puzzle)));
@@ -88,9 +89,23 @@ public class GameService {
         if (state.getMistakes() >= GameConstants.MAX_MISTAKES) {
             state.setCompleted(true);
             state.setTimeElapsed(System.currentTimeMillis() - state.getStartTime());
+            // Game over by mistakes — count as a played game but not a win
+            if (state.getUserId() != null && state.getUserId() > 0) {
+                userService.incrementGamesPlayed(state.getUserId());
+            }
         } else if (isBoardComplete(state.getCurrentBoard(), state.getSolution())) {
             state.setCompleted(true);
             state.setTimeElapsed(System.currentTimeMillis() - state.getStartTime());
+            // Puzzle solved — update full stats (win + best time)
+            if (state.getUserId() != null && state.getUserId() > 0) {
+                userService.incrementGamesPlayed(state.getUserId());
+                userService.updateUserStats(
+                    state.getUserId(),
+                    state.getDifficulty(),
+                    state.getTimeElapsed(),
+                    state.getMistakes()
+                );
+            }
         }
 
         gameMapper.updateEntity(game, state);

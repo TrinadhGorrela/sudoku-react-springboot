@@ -9,6 +9,12 @@ A comprehensive, full-stack Sudoku web application featuring user authentication
 - **Game State Management**: Start new games, resume stored games, and track progress (board, mistakes, notes).
 - **Responsive Design**: Styled with Bootstrap/React-Bootstrap to work on different screen sizes.
 
+##  Screenshots
+<div align="center">
+  <img src="screenshots/home.png" alt="Home Page" width="800"/>
+  <br/>
+  <em>Sudoku Application Dashboard</em>
+</div>
 ##  Technology Stack
 
 ### Frontend

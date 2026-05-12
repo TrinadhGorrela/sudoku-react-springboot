@@ -44,7 +44,7 @@ public class PuzzleGenerator {
     private static int getTargetCells(String difficulty) {
         switch (difficulty.toLowerCase()) {
             case "easy":
-                return 1; // Temporarily 1 for testing the victory modal
+                return 35; 
             case "medium":
                 return 45;
             case "hard":

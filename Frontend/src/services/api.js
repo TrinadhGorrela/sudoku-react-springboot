@@ -111,15 +111,15 @@ const formatGameData = (data) => {
 };
 
 export const gameAPI = {
-  startGame: async (difficulty) => {
+  startGame: async (difficulty, userId) => {
     const difficultyParam = (difficulty || "MEDIUM").toUpperCase();
-    const data = await apiCall(
-      `${API_BASE_URL}/start?difficulty=${difficultyParam}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-      },
-    );
+    const url = userId
+      ? `${API_BASE_URL}/start?difficulty=${difficultyParam}&userId=${userId}`
+      : `${API_BASE_URL}/start?difficulty=${difficultyParam}`;
+    const data = await apiCall(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
     return formatGameData(data);
   },
 

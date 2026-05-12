@@ -58,7 +58,7 @@ function App() {
     handleHintAccept,
     handleHintDismiss,
     isProcessing,
-  } = useSudokuGame("MEDIUM");
+  } = useSudokuGame("MEDIUM", user?.id ?? null);
 
   if (currentView === "login") {
     return (

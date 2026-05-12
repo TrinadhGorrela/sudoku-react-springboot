@@ -17,7 +17,7 @@ const getEmptyNotes = () =>
         .map(() => []),
     );
 
-const useSudokuGame = (initialDifficulty = "MEDIUM") => {
+const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   const [selected, setSelected] = useState(null);
   const [difficulty, setDifficulty] = useState(initialDifficulty);
   const [mistakes, setMistakes] = useState(0);
@@ -104,7 +104,7 @@ const useSudokuGame = (initialDifficulty = "MEDIUM") => {
     setSolution([]);
     setMistakes(0);
     try {
-      const gameData = await gameAPI.startGame(difficulty);
+      const gameData = await gameAPI.startGame(difficulty, userId);
       setGameId(gameData.gameId);
       setBoard(gameData.currentBoard);
       setPuzzle(gameData.puzzle);

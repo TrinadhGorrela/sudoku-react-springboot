@@ -25,10 +25,11 @@ public class GameController {
 
     @PostMapping("/start")
     public ResponseEntity<?> startGame(
-            @RequestParam(defaultValue = "MEDIUM") String difficulty) {
+            @RequestParam(defaultValue = "MEDIUM") String difficulty,
+            @RequestParam(required = false) Long userId) {
         try {
             Difficulty difficultyEnum = Difficulty.fromString(difficulty);
-            GameState gameState = gameService.createGame(difficultyEnum.getValue());
+            GameState gameState = gameService.createGame(difficultyEnum.getValue(), userId);
             return ResponseEntity.ok(new GameResponse(gameState));
         } catch (Exception e) {
             return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal server error"));
