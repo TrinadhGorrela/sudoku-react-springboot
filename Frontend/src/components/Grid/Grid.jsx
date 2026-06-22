@@ -138,7 +138,6 @@ const Grid = ({
                         }}
                       />
 
-                      {isHintHighlighted}
                     </div>
                   </td>
                 );

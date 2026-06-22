@@ -90,7 +90,7 @@ The repository is organized into two main parts (monorepo):
 ```text
 Sudoku/
   Backend/
-    src/main/java/com/sudoku/
+   / src/main/java/com/sudoku/
       controller/   (REST endpoints: /api/game, /api/user)
       service/      (game + user business logic)
       repository/   (JPA repositories)

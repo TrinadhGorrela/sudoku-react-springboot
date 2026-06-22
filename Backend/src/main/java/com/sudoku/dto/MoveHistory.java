@@ -67,14 +67,7 @@ public class MoveHistory {
         this.incrementedMistakeCounter = incrementedMistakeCounter;
     }
 
-    // Keep old method name for compatibility
-    public boolean isWasMistake() {
-        return incrementedMistakeCounter;
-    }
 
-    public void setWasMistake(boolean wasMistake) {
-        this.incrementedMistakeCounter = wasMistake;
-    }
 
     @Override
     public String toString() {

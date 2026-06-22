@@ -1,4 +1,4 @@
-.container {
+.app-container {
   position: relative;
   min-height: 100vh;
   background-color: #f0f4f8;
@@ -33,6 +33,10 @@
 }
 
 .heading {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 800;
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
   color: #325aaf;
   margin-bottom: 0;
 }
@@ -100,39 +104,30 @@
   z-index: 1000;
 }
 
-.loading-bar {
+.loading-spinner-wrapper {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 15px;
 }
 
-.loading-dot {
-  width: 8px;
-  height: 8px;
+.loading-spinner {
+  width: 45px;
+  height: 45px;
+  border: 4px solid rgba(50, 90, 175, 0.15);
+  border-left-color: #325aaf;
   border-radius: 50%;
-  background-color: #325aaf;
-  animation: dotPulse 1.2s ease-in-out infinite;
+  animation: spin 1s linear infinite;
 }
-
-.loading-dot:nth-child(1) { animation-delay: 0s; }
-.loading-dot:nth-child(2) { animation-delay: 0.2s; }
-.loading-dot:nth-child(3) { animation-delay: 0.4s; }
 
 .loading-label {
   font-size: 0.95rem;
   font-weight: 600;
   color: #325aaf;
   letter-spacing: 0.04em;
-  margin-left: 4px;
 }
 
-@keyframes dotPulse {
-  0%, 80%, 100% {
-    transform: scale(0.6);
-    opacity: 0.4;
-  }
-  40% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }

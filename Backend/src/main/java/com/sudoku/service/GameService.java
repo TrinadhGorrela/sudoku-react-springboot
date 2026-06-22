@@ -127,9 +127,7 @@ public class GameService {
             throw new GameExceptions.NoMovesToUndo();
         }
 
-        if (lastMove.isIncrementedMistakeCounter() && state.getMistakes() > 0) {
-            state.setMistakes(state.getMistakes() - 1);
-        }
+
 
         state.getCurrentBoard()[lastMove.getRow()][lastMove.getCol()] = lastMove.getPreviousValue();
 

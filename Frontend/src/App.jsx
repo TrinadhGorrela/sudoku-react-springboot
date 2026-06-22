@@ -7,6 +7,7 @@ import useSudokuGame from "./hooks/useSudokuGame";
 import VictoryModal from "./components/VictoryModal/VictoryModal";
 import LoginPage from "./components/Auth/LoginPage";
 import RegisterPage from "./components/Auth/RegisterPage";
+import Footer from "./components/Footer/Footer";
 import { Dropdown } from "react-bootstrap";
 import "./App.css";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -81,13 +82,11 @@ function App() {
   }
 
   return (
-    <div className="container">
+    <div className="app-container">
       {loading && (
         <div className="loading-container">
-          <div className="loading-bar">
-            <span className="loading-dot"></span>
-            <span className="loading-dot"></span>
-            <span className="loading-dot"></span>
+          <div className="loading-spinner-wrapper">
+            <div className="loading-spinner"></div>
             <span className="loading-label">Loading Game</span>
           </div>
         </div>
@@ -199,6 +198,7 @@ function App() {
           />
         </div>
       </main>
+      <Footer />
     </div>
   );
 }

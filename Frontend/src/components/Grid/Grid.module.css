@@ -244,14 +244,6 @@
   );
 }
 
-.sparkleIcon {
-  position: absolute;
-  top: 2px;
-  right: 2px;
-  font-size: 14px;
-  animation: sparkle 1s infinite;
-  z-index: 2;
-}
 
 @keyframes pulseHighlight {
   0% {
@@ -265,17 +257,6 @@
   }
 }
 
-@keyframes sparkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.6;
-    transform: scale(1.1);
-  }
-}
 
 .cellContent {
   position: relative;
