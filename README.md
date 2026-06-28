@@ -1,59 +1,211 @@
-# Sudoku Full-Stack Application
+# Sudoku - Full-Stack Application
 
 A comprehensive, full-stack Sudoku web application featuring user authentication, game state management, and persistent gameplay data. Built with a modern React frontend and a robust Spring Boot backend.
 
-##  Features
+## Table of Contents
 
-- **Interactive Sudoku Game**: Play classic Sudoku with move validation, undo, hints, and win detection.
-- **User Authentication**: User registration and login, plus game statistics (`/api/user/{userId}/stats`).
-- **Game State Management**: Start new games, resume stored games, and track progress (board, mistakes, notes).
-- **Responsive Design**: Styled with Bootstrap/React-Bootstrap to work on different screen sizes.
+| Section                              | Description                             |
+| ------------------------------------ | --------------------------------------- |
+| [Features](#features)               | Interactive gameplay, Auth, State tracking |
+| [Tech Stack](#tech-stack)           | React, Spring Boot, MySQL               |
+| [Architecture](#architecture)       | System design & Data flow diagrams      |
+| [Structure](#project-structure)     | Codebase organization & modules         |
+| [Getting Started](#getting-started) | Setup guide for Backend & Frontend      |
+| [API Docs](#api-documentation)      | REST Endpoints & Usage                  |
+| [Screenshots](#screenshots)         | App preview                             |
+| [Contributing](#contributing)       | Guidelines for contributing             |
 
-##  Screenshots
-<div align="center">
-  <img src="screenshots/home.png" alt="Home Page" width="800"/>
-  <br/>
-  <em>Sudoku Application Dashboard</em>
-</div>
-##  Technology Stack
+## Features
+
+### Core Functionality
+
+- **Interactive Sudoku Game** - Play classic Sudoku with move validation, undo capabilities, and intelligent hints.
+- **User Authentication** - Secure user registration and login to track personal progress and statistics.
+- **Game State Management** - Start new games, resume stored games automatically, and track progress (board, mistakes, notes).
+- **Dynamic Difficulties** - Multiple difficulty levels ranging from Easy to Extreme.
+- **User Statistics** - Comprehensive tracking of total games played, games won, and best completion times per difficulty.
+- **Note Mode** - Pencil in possibilities in empty cells, just like on paper.
+- **Responsive Design** - Styled with modern CSS and React-Bootstrap to provide a seamless experience on both desktop and mobile devices.
+- **Celebration Animations** - React-Confetti triggers upon successfully solving a puzzle.
+
+## Tech Stack
 
 ### Frontend
-- **React 19** with **Vite** for fast development and optimized builds.
-- **Fetch API** for communicating with the backend (Vite proxy forwards `/api/*` to Spring Boot).
-- **Bootstrap** & **React-Bootstrap** for styling and responsive UI.
-- **React-Confetti** for celebration animations upon winning (when enabled in the UI).
+
+| Technology          | Purpose                             |
+| ------------------- | ----------------------------------- |
+| **React 19.2**      | UI framework with hooks and state   |
+| **Vite**            | Build tool and fast dev server      |
+| **React-Bootstrap** | UI component library and styling    |
+| **CSS Modules**     | Component-scoped styling            |
+| **Fetch API**       | HTTP client for REST API calls      |
+| **React-Confetti**  | Celebration animations              |
 
 ### Backend
-- **Java 17** & **Spring Boot 3.5.5** for the robust API layer.
-- **Spring Data JPA** & **Hibernate** for database interaction.
-- **MySQL** as the relational database.
-- **Lombok** to reduce boilerplate code.
-- **Validation** for securing data integrity.
 
-##  Prerequisites
+| Technology           | Purpose                            |
+| -------------------- | ---------------------------------- |
+| **Spring Boot 3.5.5**| Java application framework         |
+| **Spring Data JPA**  | Database ORM                       |
+| **Hibernate**        | ORM Implementation                 |
+| **MySQL**            | Primary relational database        |
+| **Lombok**           | Boilerplate reduction              |
+| **Jackson**          | JSON serialization                 |
+| **Java Validation**  | Securing data integrity            |
 
-Before you begin, ensure you have met the following requirements:
-- **Java Development Kit (JDK) 17** or higher.
-- **Node.js** (v18+ recommended) and **npm**.
-- **MySQL Server** (running locally or remotely).
-- **Maven** (optional, as the project includes the Maven Wrapper `mvnw`).
+## Architecture
 
-##  Installation & Setup
+### System Architecture
 
-### 1. Database Configuration
-1. Start your MySQL server.
-2. Create a new database named `sudoku_db`.
+```mermaid
+graph TD
+    Client[Client Browser - React App]
+    Backend[Backend Server - Spring Boot]
+    DB[(MySQL Database)]
+
+    Client -->|HTTP/REST| Backend
+    Backend --> DB
+```
+
+### Frontend Architecture
+
+```text
+src/
+├── components/            # Reusable UI components
+│   ├── Auth/              # Login & Register pages
+│   ├── DifficultySelector/# Difficulty selection buttons
+│   ├── Footer/            # Page footer
+│   ├── GamePanel/         # Timer, mistakes, tools (undo/hint/note) & numpad
+│   ├── Grid/              # Interactive 9x9 Sudoku board
+│   ├── HintModal/         # Dialog showing smart hint explanations
+│   └── VictoryModal/      # Post-game statistics and celebration
+│
+├── hooks/                 # Custom React hooks
+│   └── useSudokuGame.js   # Core game logic, state, and API integration
+│
+├── services/              # API service layer
+│   └── api.js             # Fetch wrappers and endpoints mapping
+│
+├── utils/                 # Shared utilities
+│   ├── gameConstants.js   # Grid sizes, max hints, max mistakes
+│   └── sudokuHelpers.js   # Time formatting, local storage management
+│
+└── App.jsx                # Root component and layout wrapper
+```
+
+### Backend Architecture
+
+```text
+src/main/java/com/sudoku/
+├── config/
+│   └── WebConfig.java            → CORS configuration mapping
+│
+├── constants/
+│   └── GameConstants.java        → Global game constraints (GRID_SIZE, MAX_MISTAKES)
+│
+├── controller/
+│   ├── GameController.java       → REST endpoints for game actions (start, move, hint)
+│   └── UserController.java       → REST endpoints for auth & statistics
+│
+├── dto/                          # Data Transfer Objects (powered by Lombok)
+│   ├── request/                  # LoginRequest, MoveRequest, RegisterRequest
+│   ├── response/                 # AuthResponse, GameResponse, HintResponse
+│   └── GameState.java            → Structured state payload
+│
+├── entity/
+│   ├── Game.java                 → JPA entity for active & completed games
+│   └── User.java                 → JPA entity for user profiles & stats
+│
+├── enums/
+│   ├── Difficulty.java           → Enums for game difficulty levels
+│   ├── GameStatus.java           → IN_PROGRESS, COMPLETED, ABANDONED
+│   └── UserType.java             → ANONYMOUS, REGISTERED
+│
+├── exception/
+│   └── GameExceptions.java       → Custom business exceptions
+│
+├── mapper/
+│   └── GameMapper.java           → Converts entities to/from DTOs & JSON serialization
+│
+├── repository/
+│   ├── GameRepository.java       → JPA queries for games
+│   └── UserRepository.java       → JPA queries for users
+│
+├── service/
+│   ├── GameService.java          → Core game business logic (moves, undo, hints)
+│   └── UserService.java          → User management & statistics aggregation
+│
+└── util/
+    ├── BoardValidator.java       → Validates Sudoku moves
+    ├── PuzzleGenerator.java      → Generates valid boards & removes cells
+    └── SmartHintGenerator.java   → Calculates logical hints for the player
+```
+
+## Project Structure
+
+```text
+Sudoku/
+├── Frontend/                     # React application
+│   ├── public/                   # Static assets
+│   ├── src/
+│   │   ├── components/           # React components
+│   │   ├── hooks/                # Custom logic hooks
+│   │   ├── services/             # API service layer
+│   │   ├── utils/                # Helper functions
+│   │   ├── App.jsx               # Root component
+│   │   ├── App.css               # Root component styles
+│   │   ├── main.jsx              # React entry point
+│   │   └── index.css             # Global styles
+│   ├── package.json
+│   ├── vite.config.js            # Vite configuration + API proxy
+│   └── index.html
+│
+└── Backend/                              # Spring Boot application
+    ├── src/main/java/com/sudoku/
+    │   ├── config/                       # CORS config
+    │   ├── controller/                   # REST controllers
+    │   ├── entity/                       # Database entities
+    │   ├── repository/                   # JPA repositories
+    │   ├── service/                      # Business logic
+    │   ├── dto/                          # Request/Response models
+    │   └── SudokuApplication.java        # Spring Boot main class
+    ├── src/main/resources/
+    │   ├── application.properties        # DB config, server port
+    ├── mvnw / mvnw.cmd                   # Maven wrapper
+    └── pom.xml                           # Maven dependencies
+```
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- Java 17+
+- MySQL 8.0+
+
+### Backend Setup
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/TrinadhGorrela/sudoku-react-springboot.git
+   cd Sudoku/Backend
+   ```
+2. Create MySQL database:
    ```sql
    CREATE DATABASE sudoku_db;
    ```
-3. Update the database credentials in `Backend/src/main/resources/application.properties` if they differ from the defaults (`root` / `bunny`).
+3. Configure `application.properties`:
 
-### 2. Backend Setup
-1. Navigate to the `Backend` directory:
-   ```bash
-   cd Backend
+   Update the database credentials in `Backend/src/main/resources/application.properties` if they differ from the defaults:
+   ```properties
+   spring.datasource.url=jdbc:mysql://localhost:3306/sudoku_db
+   spring.datasource.username=root
+   spring.datasource.password=your_password
+   spring.jpa.hibernate.ddl-auto=update
+   server.port=8080
    ```
-2. Build and run the Spring Boot application using Maven Wrapper:
+
+4. Build and run using the Maven Wrapper:
    ```bash
    # On Windows
    ./mvnw.cmd spring-boot:run
@@ -61,83 +213,66 @@ Before you begin, ensure you have met the following requirements:
    # On macOS/Linux
    ./mvnw spring-boot:run
    ```
-   The backend API will typically start on `http://localhost:8080`.
+   Backend runs on `http://localhost:8080`
 
-### 3. Frontend Setup
-1. Open a new terminal and navigate to the `Frontend` directory:
+### Frontend Setup
+
+1. Navigate to frontend:
    ```bash
-   cd Frontend
+   cd ../Frontend
    ```
-2. Install the necessary dependencies:
+2. Install dependencies:
    ```bash
    npm install
    ```
-3. Start the Vite development server:
+3. Start dev server:
    ```bash
    npm run dev
    ```
-   The application will be accessible at `http://localhost:5173` (or the port specified by Vite).
+   Frontend runs on `http://localhost:5173` (with Vite proxying API calls to 8080)
 
-##  Project Structure
+## API Documentation
 
-The repository is organized into two main parts (monorepo):
+### User Endpoints
 
-- `/Backend`: Spring Boot REST API + MySQL persistence
-- `/Frontend`: React + Vite UI that calls the backend via `/api/*`
+| Method | Endpoint                        | Description                        |
+| ------ | ------------------------------- | ---------------------------------- |
+| POST   | `/api/user/register`            | Register new user                  |
+| POST   | `/api/user/login`               | Login and return user info         |
+| GET    | `/api/user/{userId}/stats`      | Retrieve comprehensive user stats  |
 
-### Directory Layout
+### Game Endpoints
 
-```text
-Sudoku/
-  Backend/
-   / src/main/java/com/sudoku/
-      controller/   (REST endpoints: /api/game, /api/user)
-      service/      (game + user business logic)
-      repository/   (JPA repositories)
-      entity/       (JPA entities mapped to MySQL tables)
-      dto/           (request/response models)
-      mapper/        (maps entities <-> DTO/state)
-      util/          (board generation/validation helpers)
-      config/        (CORS / web configuration)
-    src/main/resources/
-      application.properties (MySQL credentials + server port)
-    mvnw.cmd / mvnw (Maven wrapper)
+| Method | Endpoint                            | Description             |
+| ------ | ----------------------------------- | ----------------------- |
+| POST   | `/api/game/start?difficulty=MEDIUM` | Create a new game       |
+| GET    | `/api/game/{gameId}`                | Get current board state |
+| POST   | `/api/game/{gameId}/move`           | Place a number in cell  |
+| POST   | `/api/game/{gameId}/undo`           | Undo the last move      |
+| GET    | `/api/game/{gameId}/hint`           | Get a smart logic hint  |
+| POST   | `/api/game/{gameId}/validate`       | Validate if game is won |
+| DELETE | `/api/game/{gameId}`                | Delete/abandon a game   |
 
-  Frontend/
-    src/
-      components/  (React components + modals)
-      hooks/       (custom React hooks, e.g. useSudokuGame.js)
-      services/    (API client: api.js)
-      utils/       (helpers: scoring, storage)
-      App.jsx, main.jsx
-    vite.config.js (dev server + proxy for /api -> http://localhost:8080)
-    package.json
-```
+## Screenshots
 
-##  Key API Endpoints
-- **User APIs (`/api/user`)**
-  - `POST /api/user/register` - register a new user
-  - `POST /api/user/login` - login and return user info
-  - `GET /api/user/{userId}/stats` - retrieve user statistics
+<div align="center">
+  <img src="screenshots/home.png" alt="Home Page" width="800"/>
+  <br/>
+  <em>Sudoku Application Dashboard</em>
+</div>
 
-- **Game APIs (`/api/game`)**
-  - `POST /api/game/start?difficulty=MEDIUM` - create a new Sudoku game
-  - `GET /api/game/{gameId}` - get current puzzle/board state
-  - `POST /api/game/{gameId}/move` - place a number in a cell
-  - `POST /api/game/{gameId}/undo` - undo last move
-  - `GET /api/game/{gameId}/hint` - get a hint for the current board
-  - `POST /api/game/{gameId}/validate` - validate if the puzzle is solved
-  - `DELETE /api/game/{gameId}` - delete/cleanup a game
+## Contributing
 
-##  Contributing
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit changes (`git commit -m 'Add amazing feature'`)
+4. Push to branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-Contributions, issues, and feature requests are welcome! Feel free to check the issues page.
+## Author
 
-##  License
+**Siva Satya Trinadh Gorrela**
 
-This project is open-source and available under the standard MIT License.
-
-## Notes / Next Improvements (optional)
-- Add a short `Frontend/.env.example` and `Backend/.env.example` (if you later move secrets out of `application.properties`).
-- Add DB migration tooling (Flyway/Liquibase) if you want automatic table creation.
-- Add a short “Troubleshooting” section for common issues (MySQL not running, wrong DB password, ports in use).
+- **Email:** [trinadh.gorrela2004@gmail.com](mailto:trinadh.gorrela2004@gmail.com)
+- **LinkedIn:** [Siva Satya Trinadh Gorrela](https://www.linkedin.com/in/trinadhgorrela/)
+- **GitHub:** [TrinadhGorrela](https://github.com/TrinadhGorrela)

@@ -19,7 +19,7 @@ public class GameMapper {
 
     @Autowired
     private ObjectMapper objectMapper;
- 
+
     public GameState toGameState(Game game) {
         GameState state = new GameState();
         state.setGameId(game.getGameId());
@@ -27,7 +27,7 @@ public class GameMapper {
         state.setDifficulty(game.getDifficulty());
         state.setMistakes(game.getMistakes());
         state.setTimeElapsed(game.getTimeElapsed());
-        state.setStartTime(game.getStartTime());                      
+        state.setStartTime(game.getStartTime());
         state.setCompleted(game.getStatus() != GameStatus.IN_PROGRESS);
 
         state.setPuzzle(deserializeBoard(game.getPuzzleJson()));
@@ -65,7 +65,8 @@ public class GameMapper {
 
         if (state.isCompleted()) {
             game.setStatus(state.getMistakes() >= GameConstants.MAX_MISTAKES
-                    ? GameStatus.ABANDONED : GameStatus.COMPLETED);
+                    ? GameStatus.ABANDONED
+                    : GameStatus.COMPLETED);
             game.setCompletedAt(LocalDateTime.now());
         }
     }
@@ -95,9 +96,11 @@ public class GameMapper {
     }
 
     private List<MoveHistory> deserializeMoveHistory(String json) {
-        if (json == null || json.isBlank()) return new ArrayList<>();
+        if (json == null || json.isBlank())
+            return new ArrayList<>();
         try {
-            return objectMapper.readValue(json, new TypeReference<List<MoveHistory>>() {});
+            return objectMapper.readValue(json, new TypeReference<List<MoveHistory>>() {
+            });
         } catch (JsonProcessingException e) {
             return new ArrayList<>();
         }
@@ -112,9 +115,11 @@ public class GameMapper {
     }
 
     private List<List<List<Integer>>> deserializeNotes(String json) {
-        if (json == null || json.isBlank()) return emptyNotes();
+        if (json == null || json.isBlank())
+            return emptyNotes();
         try {
-            return objectMapper.readValue(json, new TypeReference<List<List<List<Integer>>>>() {});
+            return objectMapper.readValue(json, new TypeReference<List<List<List<Integer>>>>() {
+            });
         } catch (JsonProcessingException e) {
             return emptyNotes();
         }
@@ -124,7 +129,8 @@ public class GameMapper {
         List<List<List<Integer>>> notes = new ArrayList<>();
         for (int i = 0; i < GameConstants.GRID_SIZE; i++) {
             List<List<Integer>> row = new ArrayList<>();
-            for (int j = 0; j < GameConstants.GRID_SIZE; j++) row.add(new ArrayList<>());
+            for (int j = 0; j < GameConstants.GRID_SIZE; j++)
+                row.add(new ArrayList<>());
             notes.add(row);
         }
         return notes;

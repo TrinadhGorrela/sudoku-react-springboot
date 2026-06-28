@@ -8,7 +8,8 @@ const Footer = () => {
         <div className={styles.footerBrand}>
           <h3>Sudoku</h3>
           <p>
-            Enjoy the classic puzzle game with dynamic difficulties and intelligent hints.
+            Enjoy the classic puzzle game with dynamic difficulties and
+            intelligent hints.
           </p>
         </div>
         <div className={styles.footerLinks}>

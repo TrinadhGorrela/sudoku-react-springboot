@@ -45,8 +45,10 @@ const Grid = ({
                 const isSameCol = selected && cIdx === selected[1];
                 const isSameBox =
                   selected &&
-                  Math.floor(rIdx / boxStride) === Math.floor(selected[0] / boxStride) &&
-                  Math.floor(cIdx / boxStride) === Math.floor(selected[1] / boxStride);
+                  Math.floor(rIdx / boxStride) ===
+                    Math.floor(selected[0] / boxStride) &&
+                  Math.floor(cIdx / boxStride) ===
+                    Math.floor(selected[1] / boxStride);
 
                 const isRelated =
                   (isSameRow || isSameCol || isSameBox) && !isSelected;
@@ -108,27 +110,38 @@ const Grid = ({
                             e.preventDefault();
                             const newR = Math.max(0, rIdx - 1);
                             setSelected([newR, cIdx]);
-                            document.getElementById(`cell-${newR}-${cIdx}`)?.focus();
+                            document
+                              .getElementById(`cell-${newR}-${cIdx}`)
+                              ?.focus();
                           } else if (e.key === "ArrowDown") {
                             e.preventDefault();
                             const newR = Math.min(GRID_SIZE - 1, rIdx + 1);
                             setSelected([newR, cIdx]);
-                            document.getElementById(`cell-${newR}-${cIdx}`)?.focus();
+                            document
+                              .getElementById(`cell-${newR}-${cIdx}`)
+                              ?.focus();
                           } else if (e.key === "ArrowLeft") {
                             e.preventDefault();
                             const newC = Math.max(0, cIdx - 1);
                             setSelected([rIdx, newC]);
-                            document.getElementById(`cell-${rIdx}-${newC}`)?.focus();
+                            document
+                              .getElementById(`cell-${rIdx}-${newC}`)
+                              ?.focus();
                           } else if (e.key === "ArrowRight") {
                             e.preventDefault();
                             const newC = Math.min(GRID_SIZE - 1, cIdx + 1);
                             setSelected([rIdx, newC]);
-                            document.getElementById(`cell-${rIdx}-${newC}`)?.focus();
+                            document
+                              .getElementById(`cell-${rIdx}-${newC}`)
+                              ?.focus();
                           }
                         }}
                         onChange={(e) => {
                           const value = e.target.value;
-                          if (value === "" || new RegExp(`^[1-${GRID_SIZE}]$`).test(value)) {
+                          if (
+                            value === "" ||
+                            new RegExp(`^[1-${GRID_SIZE}]$`).test(value)
+                          ) {
                             handleInput(
                               rIdx,
                               cIdx,
@@ -137,7 +150,6 @@ const Grid = ({
                           }
                         }}
                       />
-
                     </div>
                   </td>
                 );

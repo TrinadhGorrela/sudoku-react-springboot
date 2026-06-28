@@ -33,7 +33,9 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     mistakes >= MAX_MISTAKES ||
     (board.length > 0 &&
       board.every((row, r) =>
-        row.every((val, c) => val !== null && val !== 0 && val === solution[r]?.[c]),
+        row.every(
+          (val, c) => val !== null && val !== 0 && val === solution[r]?.[c],
+        ),
       ));
   const [isNoteMode, setIsNoteMode] = useState(false);
   const [notes, setNotes] = useState(getEmptyNotes);
@@ -122,7 +124,14 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
       setHintInfo(null);
       setHighlightedCell(null);
       saveHintToStorage(null, null);
-      saveGameState(gameData.gameId, difficulty, 0, false, gameData.currentBoard, gameData.puzzle);
+      saveGameState(
+        gameData.gameId,
+        difficulty,
+        0,
+        false,
+        gameData.currentBoard,
+        gameData.puzzle,
+      );
     } catch (err) {
       setError("Failed to load game. Check if backend is running.");
       console.error("Error loading game:", err);
@@ -167,7 +176,14 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
       setBoard(gameData.currentBoard);
       setMistakes(gameData.mistakes || 0);
       setSolution(gameData.solution);
-      saveGameState(gameData.gameId, difficulty, time, isTimerRunning, gameData.currentBoard, puzzle);
+      saveGameState(
+        gameData.gameId,
+        difficulty,
+        time,
+        isTimerRunning,
+        gameData.currentBoard,
+        puzzle,
+      );
       storageManager.save("sudokuBoard", gameData.currentBoard);
       if (gameData.completed || gameData.mistakes >= MAX_MISTAKES) {
         setIsTimerRunning(false);
@@ -220,7 +236,14 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
       setMistakes(gameData.mistakes || 0);
       setSolution(gameData.solution);
       storageManager.save("sudokuBoard", gameData.currentBoard);
-      saveGameState(gameData.gameId, difficulty, time, isTimerRunning, gameData.currentBoard, puzzle);
+      saveGameState(
+        gameData.gameId,
+        difficulty,
+        time,
+        isTimerRunning,
+        gameData.currentBoard,
+        puzzle,
+      );
       setHighlightedCell(null);
       setHintInfo(null);
       saveHintToStorage(null, null);
@@ -237,7 +260,9 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
       return;
     }
     if (hintsUsed >= MAX_HINTS) {
-      alert(`No more hints available. You've used all ${MAX_HINTS} hints for this game.`);
+      alert(
+        `No more hints available. You've used all ${MAX_HINTS} hints for this game.`,
+      );
       return;
     }
     if (!gameId || isProcessing) return;
@@ -245,7 +270,11 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     setIsProcessing(true);
     try {
       const hintData = await gameAPI.getHint(gameId);
-      if (hintData && hintData.row !== undefined && hintData.col !== undefined) {
+      if (
+        hintData &&
+        hintData.row !== undefined &&
+        hintData.col !== undefined
+      ) {
         const correctValue = solution[hintData.row][hintData.col];
         const cellKey = `${hintData.row}-${hintData.col}`;
         const newHintInfo = {
@@ -253,7 +282,8 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
           col: hintData.col,
           value: correctValue,
           strategy: hintData.strategy || "Basic Strategy",
-          explanation: hintData.explanation || `Try placing ${correctValue} here`,
+          explanation:
+            hintData.explanation || `Try placing ${correctValue} here`,
         };
         setHighlightedCell(cellKey);
         setHintInfo(newHintInfo);
@@ -291,7 +321,14 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
       setBoard(gameData.currentBoard);
       setMistakes(gameData.mistakes || 0);
       setSolution(gameData.solution);
-      saveGameState(gameData.gameId, difficulty, time, isTimerRunning, gameData.currentBoard, puzzle);
+      saveGameState(
+        gameData.gameId,
+        difficulty,
+        time,
+        isTimerRunning,
+        gameData.currentBoard,
+        puzzle,
+      );
       storageManager.save("sudokuBoard", gameData.currentBoard);
       if (gameData.completed || gameData.mistakes >= MAX_MISTAKES) {
         setIsTimerRunning(false);
@@ -405,7 +442,9 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
         setTime((prev) => prev + 1);
       }, 1000);
     }
-    return () => { if (interval) clearInterval(interval); };
+    return () => {
+      if (interval) clearInterval(interval);
+    };
   }, [isTimerRunning]);
 
   useEffect(() => {

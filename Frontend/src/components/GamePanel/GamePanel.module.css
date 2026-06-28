@@ -144,7 +144,6 @@
   }
 }
 
-
 .numpadGrid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -167,7 +166,6 @@
 .numBtn:hover {
   background-color: #d0e1f0;
 }
-
 
 @keyframes slideIn {
   from {

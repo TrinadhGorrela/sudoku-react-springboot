@@ -13,12 +13,17 @@ import java.util.Optional;
 
 @Repository
 public interface GameRepository extends JpaRepository<Game, Long> {
-    
+
     Optional<Game> findByGameId(String gameId);
+
     boolean existsByGameId(String gameId);
+
     void deleteByGameId(String gameId);
+
     List<Game> findByUserId(Long userId);
+
     List<Game> findByUserIdAndStatus(Long userId, GameStatus status);
+
     List<Game> findByUserIdOrderByCreatedAtDesc(Long userId);
 
     @Query("SELECT g FROM Game g WHERE g.userId = :userId AND g.status = 'IN_PROGRESS' ORDER BY g.createdAt DESC")
@@ -29,9 +34,10 @@ public interface GameRepository extends JpaRepository<Game, Long> {
 
     @Modifying
     @Query("UPDATE Game g SET g.status = :newStatus WHERE g.status = :oldStatus AND g.createdAt < :cutoffTime")
-    int updateStatusForOldGames(@Param("oldStatus") GameStatus oldStatus, @Param("newStatus") GameStatus newStatus, @Param("cutoffTime") LocalDateTime cutoffTime);
+    int updateStatusForOldGames(@Param("oldStatus") GameStatus oldStatus, @Param("newStatus") GameStatus newStatus,
+            @Param("cutoffTime") LocalDateTime cutoffTime);
 
     Long countByStatus(GameStatus status);
-    
+
     Long countByDifficulty(String difficulty);
 }

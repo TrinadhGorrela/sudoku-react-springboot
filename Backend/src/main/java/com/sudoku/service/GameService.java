@@ -71,7 +71,6 @@ public class GameService {
 
         int previousValue = state.getCurrentBoard()[row][col];
         state.getCurrentBoard()[row][col] = value;
-
         boolean incrementedMistake = false;
 
         if (value != 0 && state.getPuzzle()[row][col] == 0) {
@@ -89,14 +88,12 @@ public class GameService {
         if (state.getMistakes() >= GameConstants.MAX_MISTAKES) {
             state.setCompleted(true);
             state.setTimeElapsed(System.currentTimeMillis() - state.getStartTime());
-            // Game over by mistakes — count as a played game but not a win
             if (state.getUserId() != null && state.getUserId() > 0) {
                 userService.incrementGamesPlayed(state.getUserId());
             }
         } else if (isBoardComplete(state.getCurrentBoard(), state.getSolution())) {
             state.setCompleted(true);
             state.setTimeElapsed(System.currentTimeMillis() - state.getStartTime());
-            // Puzzle solved — update full stats (win + best time)
             if (state.getUserId() != null && state.getUserId() > 0) {
                 userService.incrementGamesPlayed(state.getUserId());
                 userService.updateUserStats(

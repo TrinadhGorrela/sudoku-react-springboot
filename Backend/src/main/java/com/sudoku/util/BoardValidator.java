@@ -8,13 +8,11 @@ public class BoardValidator {
         if (value == 0) return true;
 
         int n = GameConstants.GRID_SIZE;
-        // Check row and column
         for (int i = 0; i < n; i++) {
             if (i != col && board[row][i] == value) return false;
             if (i != row && board[i][col] == value) return false;
         }
 
-        // Check 3x3 box
         int boxSize = n / 3;
         int boxRow = row - row % boxSize;
         int boxCol = col - col % boxSize;

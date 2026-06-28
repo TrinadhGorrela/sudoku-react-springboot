@@ -2,7 +2,8 @@ package com.sudoku.exception;
 
 public final class GameExceptions {
 
-    private GameExceptions() {}
+    private GameExceptions() {
+    }
 
     public static final class NotFound extends RuntimeException {
         public NotFound(String gameId) {

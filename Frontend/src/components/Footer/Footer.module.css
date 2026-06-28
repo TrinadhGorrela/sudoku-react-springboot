@@ -77,12 +77,12 @@
     padding: 40px 20px 20px;
     z-index: 10;
   }
-  
+
   .footerLinks {
     gap: 30px;
     flex-direction: column;
   }
-  
+
   .footerBottom {
     flex-direction: column;
     text-align: center;

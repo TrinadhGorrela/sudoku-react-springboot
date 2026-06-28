@@ -6,7 +6,7 @@ export const storageManager = {
       console.error(`Failed to save ${key}:`, error);
     }
   },
-  
+
   load(key, defaultValue = null) {
     try {
       const item = localStorage.getItem(key);
@@ -16,12 +16,12 @@ export const storageManager = {
       return defaultValue;
     }
   },
-  
+
   remove(key) {
     try {
       localStorage.removeItem(key);
     } catch (error) {
       console.error(`Failed to remove ${key}:`, error);
     }
-  }
+  },
 };

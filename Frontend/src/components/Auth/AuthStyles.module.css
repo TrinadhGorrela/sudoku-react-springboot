@@ -82,7 +82,9 @@
   font-weight: bold;
   cursor: pointer;
   margin-top: 10px;
-  transition: transform 0.2s, box-shadow 0.2s;
+  transition:
+    transform 0.2s,
+    box-shadow 0.2s;
 }
 
 .primaryBtn:hover:not(:disabled) {

@@ -32,7 +32,8 @@ public class GameController {
             GameState gameState = gameService.createGame(difficultyEnum.getValue(), userId);
             return ResponseEntity.ok(new GameResponse(gameState));
         } catch (Exception e) {
-            return ResponseEntity.internalServerError().body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal server error"));
+            return ResponseEntity.internalServerError()
+                    .body(Map.of("error", e.getMessage() != null ? e.getMessage() : "Internal server error"));
         }
     }
 

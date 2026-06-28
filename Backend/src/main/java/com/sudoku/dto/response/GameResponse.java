@@ -1,9 +1,10 @@
 package com.sudoku.dto.response;
 
 import java.util.List;
-
 import com.sudoku.dto.GameState;
+import lombok.Data;
 
+@Data
 public class GameResponse {
     private String gameId;
     private int[][] puzzle;
@@ -24,69 +25,4 @@ public class GameResponse {
         this.completed = gameState.isCompleted();
         this.notes = gameState.getNotes();
     }
-
-    public List<List<List<Integer>>> getNotes() {
-        return notes;
-    }
-
-    public void setNotes(List<List<List<Integer>>> notes) {
-        this.notes = notes;
-    }
-
-    public String getGameId() {
-        return gameId;
-    }
-
-    public void setGameId(String gameId) {
-        this.gameId = gameId;
-    }
-
-    public int[][] getPuzzle() {
-        return puzzle;
-    }
-
-    public void setPuzzle(int[][] puzzle) {
-        this.puzzle = puzzle;
-    }
-
-    public int[][] getCurrentBoard() {
-        return currentBoard;
-    }
-
-    public void setCurrentBoard(int[][] currentBoard) {
-        this.currentBoard = currentBoard;
-    }
-
-    public String getDifficulty() {
-        return difficulty;
-    }
-
-    public void setDifficulty(String difficulty) {
-        this.difficulty = difficulty;
-    }
-
-    public int getMistakes() {
-        return mistakes;
-    }
-
-    public void setMistakes(int mistakes) {
-        this.mistakes = mistakes;
-    }
-
-    public boolean isCompleted() {
-        return completed;
-    }
-
-    public void setCompleted(boolean completed) {
-        this.completed = completed;
-    }
-
-    public int[][] getSolution() {
-        return solution;
-    }
-
-    public void setSolution(int[][] solution) {
-        this.solution = solution;
-    }
-
 }
