@@ -1,0 +1,373 @@
+.section {
+  width: 100%;
+  padding: 48px 20px 56px;
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
+  background: #ffffff;
+  border-top: 1px solid #e6ebf2;
+}
+
+.inner {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.header {
+  max-width: 640px;
+  margin: 0 auto 36px;
+  text-align: center;
+}
+
+.title {
+  margin: 0 0 10px;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #344861;
+  letter-spacing: -0.01em;
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 1rem;
+  color: #6b7c8c;
+  line-height: 1.65;
+}
+
+/* Three visual Sudoku.com-style rule cards */
+.rulesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  margin-bottom: 44px;
+}
+
+.ruleCard {
+  background: #f8fafd;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  padding: 24px 20px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.miniBoard {
+  display: grid;
+  grid-template-columns: repeat(9, 17px);
+  grid-template-rows: repeat(9, 17px);
+  border: 2px solid #344861;
+  background: #ffffff;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-bottom: 16px;
+  user-select: none;
+}
+
+.miniCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 600;
+  color: #8a99ad;
+  border-right: 1px solid #d5dde8;
+  border-bottom: 1px solid #d5dde8;
+  line-height: 1;
+}
+
+.miniCell:nth-child(9n) {
+  border-right: none;
+}
+
+.miniCell:nth-child(n + 73) {
+  border-bottom: none;
+}
+
+.boxRight {
+  border-right: 1.5px solid #344861;
+}
+
+.boxBottom {
+  border-bottom: 1.5px solid #344861;
+}
+
+.miniHighlighted {
+  background: #e2ebf3;
+  color: #325aaf;
+  font-weight: 700;
+}
+
+.miniAccent {
+  background: #bbdefb;
+  color: #1e428a;
+}
+
+.ruleTitle {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #344861;
+}
+
+.ruleCaption {
+  margin: 0;
+  font-size: 0.92rem;
+  color: #5f6f82;
+  line-height: 1.55;
+}
+
+/* Subsections */
+.subSection {
+  margin-top: 40px;
+}
+
+.subTitle {
+  margin: 0 0 18px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #344861;
+  text-align: center;
+}
+
+/* Controls: 3x2 visual icon tiles */
+.controlsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.controlCard {
+  background: #f8fafd;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  padding: 18px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.controlIcon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #e2ebf3;
+  color: #325aaf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.keycap {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.controlText {
+  min-width: 0;
+}
+
+.controlHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+
+.controlTitle {
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #344861;
+}
+
+.shortcutTag {
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #325aaf;
+  background: #eaf1fb;
+  border: 1px solid #cdddf5;
+  border-radius: 5px;
+  padding: 2px 6px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+.controlCaption {
+  margin: 0;
+  font-size: 0.87rem;
+  color: #5f6f82;
+  line-height: 1.45;
+}
+
+/* Quick tips: 2x2 visual cue cards */
+.tipsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.tipCard {
+  background: #f8fafd;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.tipVisual {
+  width: 68px;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.tipText {
+  min-width: 0;
+}
+
+.tipTitle {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #344861;
+}
+
+.tipCaption {
+  margin: 0;
+  font-size: 0.89rem;
+  color: #5f6f82;
+  line-height: 1.5;
+}
+
+/* Mini visual widgets inside Quick tips */
+.tipBoxGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 20px);
+  grid-template-rows: repeat(3, 20px);
+  border: 2px solid #344861;
+  border-radius: 4px;
+  background: #ffffff;
+  overflow: hidden;
+  user-select: none;
+}
+
+.tipBoxCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #5f6f82;
+  border-right: 1px solid #d5dde8;
+  border-bottom: 1px solid #d5dde8;
+}
+
+.tipBoxCell:nth-child(3n) {
+  border-right: none;
+}
+
+.tipBoxCell:nth-child(n + 7) {
+  border-bottom: none;
+}
+
+.tipBoxTarget {
+  background: #bbdefb;
+  color: #325aaf;
+  font-weight: 700;
+}
+
+.tipSingleCell {
+  width: 52px;
+  height: 52px;
+  border: 2px solid #325aaf;
+  border-radius: 6px;
+  background: #bbdefb;
+  color: #325aaf;
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 0 3px rgba(50, 90, 175, 0.14);
+}
+
+.tipNotesCell {
+  width: 54px;
+  height: 54px;
+  border: 1.5px solid #94a3b8;
+  border-radius: 5px;
+  background: #ffffff;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  padding: 2px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #325aaf;
+  align-items: center;
+  justify-items: center;
+}
+
+.tipMistakeBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 56px;
+  border-radius: 10px;
+  background: #fbeaec;
+  border: 1px solid #f3bfc9;
+}
+
+.tipMistakeLabel {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #8a5660;
+  letter-spacing: 0.03em;
+}
+
+.tipMistakeCount {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #d9535f;
+  line-height: 1.2;
+}
+
+@media (max-width: 860px) {
+  .rulesGrid,
+  .controlsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .rulesGrid,
+  .controlsGrid,
+  .tipsGrid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .section {
+    padding: 36px 16px 42px;
+  }
+
+  .title {
+    font-size: 1.65rem;
+  }
+
+  .tipCard {
+    padding: 16px;
+    gap: 14px;
+  }
+}

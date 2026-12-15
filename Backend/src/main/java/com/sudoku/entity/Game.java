@@ -45,14 +45,26 @@ public class Game {
     @Column(nullable = false)
     private Long startTime = System.currentTimeMillis();
 
+    @Column(nullable = false)
+    private boolean timerRunning = true;
+
+    @Column(nullable = false)
+    private Long lastResumedAt = System.currentTimeMillis();
+
+    @Column(nullable = false)
+    private Integer hintsUsed = 0;
+
     @Column(columnDefinition = "TEXT")
     private String moveHistoryJson = "[]";
 
     @Column(columnDefinition = "TEXT")
     private String notesJson;
 
+    @Column(columnDefinition = "TEXT")
+    private String hintJson;
+
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private GameStatus status = GameStatus.IN_PROGRESS;
 
     @Column(nullable = false)

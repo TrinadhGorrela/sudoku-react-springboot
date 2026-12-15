@@ -1,273 +1,313 @@
-# Sudoku - Full-Stack Application
+# Sudoku — Full-Stack Web Application
 
-A comprehensive, full-stack Sudoku web application featuring user authentication, game state management, and persistent gameplay data. Built with a modern React frontend and a robust Spring Boot backend.
+A full-stack Sudoku web application featuring server-authoritative gameplay, guest play, `@gmail.com` accounts, persistent game state, and player statistics. Built with **React 19 (Vite)**, **Spring Boot 3.5.16**, and **MySQL**.
+
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.5.16-6DB33F?logo=springboot&logoColor=white)
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-8-4479A1?logo=mysql&logoColor=white)
+
+<div align="center">
+  <br/>
+  <img src="screenshots/home.png" alt="Sudoku Application Home Page" width="850"/>
+  <br/>
+  <em>Sudoku Game Board — Difficulty Selector, Account Menu, Rolling Mistake Counter, Timer &amp; Numpad</em>
+</div>
+
+<details>
+<summary><strong>More screenshots — How to Play &amp; Quick Tips</strong></summary>
+<br/>
+<div align="center">
+  <img src="screenshots/how-to-play.png" alt="How to Play Sudoku Rules and Controls" width="850"/>
+  <br/>
+  <em>How to Play — Mini-Board Rules (Row, Column, 3×3 Box) &amp; Keyboard Controls</em>
+  <br/><br/>
+  <img src="screenshots/quick-tips.png" alt="Sudoku Quick Tips and Footer" width="850"/>
+  <br/>
+  <em>Quick Tips — Strategy Cards &amp; Application Footer</em>
+</div>
+</details>
+
+---
 
 ## Table of Contents
 
-| Section                              | Description                             |
-| ------------------------------------ | --------------------------------------- |
-| [Features](#features)               | Interactive gameplay, Auth, State tracking |
-| [Tech Stack](#tech-stack)           | React, Spring Boot, MySQL               |
-| [Architecture](#architecture)       | System design & Data flow diagrams      |
-| [Structure](#project-structure)     | Codebase organization & modules         |
-| [Getting Started](#getting-started) | Setup guide for Backend & Frontend      |
-| [API Docs](#api-documentation)      | REST Endpoints & Usage                  |
-| [Screenshots](#screenshots)         | App preview                             |
-| [Contributing](#contributing)       | Guidelines for contributing             |
+- [Engineering Highlights](#engineering-highlights)
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Architecture & Structure](#architecture--structure)
+- [Getting Started](#getting-started)
+- [Frontend Routes & Shortcuts](#frontend-routes--shortcuts)
+- [API Reference](#api-reference)
+- [Deployment](#deployment)
+- [Author](#author)
+
+---
+
+## Engineering Highlights
+
+- **Server-authoritative gameplay:** The puzzle `solution` never leaves the backend — `GameResponse` exposes only `wrongCells`, `outcome` (`IN_PROGRESS` | `WON` | `LOST`), and server-tracked elapsed time.
+- **Unique-solution generator + async cache:** Backtracking `PuzzleGenerator` guarantees a unique solution for every generated puzzle across all 6 difficulty levels, backed by an async `PuzzleCache` pool for instant game startup.
+- **Concurrency-safe persistence & cleanup:** Notes persist via a targeted `@Modifying` `UPDATE` query so background note syncs never overwrite moves, paired with hourly `@Scheduled` cleanup of abandoned games older than 24 hours.
+- **Polished, keyboard-first UX:** Smooth vertical odometer mistake counter, completed-digit numpad tickmarks, auto-pause on tab hide or route switch, and full mobile/tablet responsiveness.
+
+---
 
 ## Features
 
-### Core Functionality
+- **Gameplay:** Server-side move validation, undo, candidate notes (auto-clearing related notes), smart hints (ignoring wrong cells so real strategies are deduced first), same-value cell highlighting, and completed-digit tickmarks.
+- **Outcomes & Modals:** Explicit `WON` / `LOST` (3 mistakes) outcomes, animated star ratings, confetti celebration, board review mode, `"New best time"` detection, and mid-game difficulty-change confirmation.
+- **Accounts & Stats:** Instant guest play, or register/sign in (`@gmail.com` unique, `jBCrypt` password hashing, `localStorage` session persistence, password visibility toggle) to track wins and best times on `/stats`.
+- **Responsive Visual Guide:** Sudoku.com-inspired **How to play Sudoku** section with mini-board diagrams, shortcut badges, and tips.
 
-- **Interactive Sudoku Game** - Play classic Sudoku with move validation, undo capabilities, and intelligent hints.
-- **User Authentication** - Secure user registration and login to track personal progress and statistics.
-- **Game State Management** - Start new games, resume stored games automatically, and track progress (board, mistakes, notes).
-- **Dynamic Difficulties** - Multiple difficulty levels ranging from Easy to Extreme.
-- **User Statistics** - Comprehensive tracking of total games played, games won, and best completion times per difficulty.
-- **Note Mode** - Pencil in possibilities in empty cells, just like on paper.
-- **Responsive Design** - Styled with modern CSS and React-Bootstrap to provide a seamless experience on both desktop and mobile devices.
-- **Celebration Animations** - React-Confetti triggers upon successfully solving a puzzle.
+---
 
 ## Tech Stack
 
-### Frontend
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | React 19, React Router 7, Vite 7, React-Bootstrap / Bootstrap 5, CSS Modules, Fetch API, `react-confetti` |
+| **Backend** | Java 17, Spring Boot 3.5.16, Spring Data JPA / Hibernate, Jakarta Validation, Lombok, jBCrypt |
+| **Database** | MySQL 8 |
 
-| Technology          | Purpose                             |
-| ------------------- | ----------------------------------- |
-| **React 19.2**      | UI framework with hooks and state   |
-| **Vite**            | Build tool and fast dev server      |
-| **React-Bootstrap** | UI component library and styling    |
-| **CSS Modules**     | Component-scoped styling            |
-| **Fetch API**       | HTTP client for REST API calls      |
-| **React-Confetti**  | Celebration animations              |
+---
 
-### Backend
-
-| Technology           | Purpose                            |
-| -------------------- | ---------------------------------- |
-| **Spring Boot 3.5.5**| Java application framework         |
-| **Spring Data JPA**  | Database ORM                       |
-| **Hibernate**        | ORM Implementation                 |
-| **MySQL**            | Primary relational database        |
-| **Lombok**           | Boilerplate reduction              |
-| **Jackson**          | JSON serialization                 |
-| **Java Validation**  | Securing data integrity            |
-
-## Architecture
-
-### System Architecture
+## Architecture & Structure
 
 ```mermaid
 graph TD
-    Client[Client Browser - React App]
-    Backend[Backend Server - Spring Boot]
-    DB[(MySQL Database)]
+    Client[Client Browser - React 19 / Vite]
+    Backend[REST API - Spring Boot 3.5.16]
+    Cache[PuzzleCache Async Pool]
+    DB[(MySQL 8 Database)]
 
-    Client -->|HTTP/REST| Backend
+    Client -->|HTTP/REST /api| Backend
+    Backend --> Cache
     Backend --> DB
 ```
 
-### Frontend Architecture
-
-```text
-src/
-├── components/            # Reusable UI components
-│   ├── Auth/              # Login & Register pages
-│   ├── DifficultySelector/# Difficulty selection buttons
-│   ├── Footer/            # Page footer
-│   ├── GamePanel/         # Timer, mistakes, tools (undo/hint/note) & numpad
-│   ├── Grid/              # Interactive 9x9 Sudoku board
-│   ├── HintModal/         # Dialog showing smart hint explanations
-│   └── VictoryModal/      # Post-game statistics and celebration
-│
-├── hooks/                 # Custom React hooks
-│   └── useSudokuGame.js   # Core game logic, state, and API integration
-│
-├── services/              # API service layer
-│   └── api.js             # Fetch wrappers and endpoints mapping
-│
-├── utils/                 # Shared utilities
-│   ├── gameConstants.js   # Grid sizes, max hints, max mistakes
-│   └── sudokuHelpers.js   # Time formatting, local storage management
-│
-└── App.jsx                # Root component and layout wrapper
-```
-
-### Backend Architecture
-
-```text
-src/main/java/com/sudoku/
-├── config/
-│   └── WebConfig.java            → CORS configuration mapping
-│
-├── constants/
-│   └── GameConstants.java        → Global game constraints (GRID_SIZE, MAX_MISTAKES)
-│
-├── controller/
-│   ├── GameController.java       → REST endpoints for game actions (start, move, hint)
-│   └── UserController.java       → REST endpoints for auth & statistics
-│
-├── dto/                          # Data Transfer Objects (powered by Lombok)
-│   ├── request/                  # LoginRequest, MoveRequest, RegisterRequest
-│   ├── response/                 # AuthResponse, GameResponse, HintResponse
-│   └── GameState.java            → Structured state payload
-│
-├── entity/
-│   ├── Game.java                 → JPA entity for active & completed games
-│   └── User.java                 → JPA entity for user profiles & stats
-│
-├── enums/
-│   ├── Difficulty.java           → Enums for game difficulty levels
-│   ├── GameStatus.java           → IN_PROGRESS, COMPLETED, ABANDONED
-│   └── UserType.java             → ANONYMOUS, REGISTERED
-│
-├── exception/
-│   └── GameExceptions.java       → Custom business exceptions
-│
-├── mapper/
-│   └── GameMapper.java           → Converts entities to/from DTOs & JSON serialization
-│
-├── repository/
-│   ├── GameRepository.java       → JPA queries for games
-│   └── UserRepository.java       → JPA queries for users
-│
-├── service/
-│   ├── GameService.java          → Core game business logic (moves, undo, hints)
-│   └── UserService.java          → User management & statistics aggregation
-│
-└── util/
-    ├── BoardValidator.java       → Validates Sudoku moves
-    ├── PuzzleGenerator.java      → Generates valid boards & removes cells
-    └── SmartHintGenerator.java   → Calculates logical hints for the player
-```
-
-## Project Structure
+<details>
+<summary><strong>View full project &amp; codebase structure</strong></summary>
 
 ```text
 Sudoku/
-├── Frontend/                     # React application
-│   ├── public/                   # Static assets
+├── Frontend/
+│   ├── public/                       # icon.png, _redirects (Netlify/CF SPA fallback)
 │   ├── src/
-│   │   ├── components/           # React components
-│   │   ├── hooks/                # Custom logic hooks
-│   │   ├── services/             # API service layer
-│   │   ├── utils/                # Helper functions
-│   │   ├── App.jsx               # Root component
-│   │   ├── App.css               # Root component styles
-│   │   ├── main.jsx              # React entry point
-│   │   └── index.css             # Global styles
-│   ├── package.json
-│   ├── vite.config.js            # Vite configuration + API proxy
-│   └── index.html
-│
-└── Backend/                              # Spring Boot application
-    ├── src/main/java/com/sudoku/
-    │   ├── config/                       # CORS config
-    │   ├── controller/                   # REST controllers
-    │   ├── entity/                       # Database entities
-    │   ├── repository/                   # JPA repositories
-    │   ├── service/                      # Business logic
-    │   ├── dto/                          # Request/Response models
-    │   └── SudokuApplication.java        # Spring Boot main class
-    ├── src/main/resources/
-    │   ├── application.properties        # DB config, server port
-    ├── mvnw / mvnw.cmd                   # Maven wrapper
-    └── pom.xml                           # Maven dependencies
+│   │   ├── components/
+│   │   │   ├── Auth/                 # LoginPage, RegisterPage, PasswordInput
+│   │   │   ├── ConfirmModal/         # ConfirmNewGameModal
+│   │   │   ├── DifficultySelector/   # Difficulty picker
+│   │   │   ├── Footer/
+│   │   │   ├── GamePanel/            # Rolling mistake counter, timer, tools, numpad
+│   │   │   ├── Grid/                 # 9x9 board, notes grid, highlights, pause mask
+│   │   │   ├── HintModal/            # Keyboard-accessible hint slides
+│   │   │   ├── HowToPlay/            # Mini-board rules, controls, and tips
+│   │   │   ├── ResultModal/          # ResultModal, VictoryModal, GameOverModal
+│   │   │   └── Stats/                # Player statistics page (/stats)
+│   │   ├── hooks/                    # useSudokuGame, useGameActions, useGameTimer
+│   │   ├── services/api.js           # Fetch API client (VITE_API_BASE_URL)
+│   │   ├── utils/                    # storageManager.js, sudokuHelpers.js
+│   │   ├── constants/gameConstants.js
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── vercel.json                   # Vercel SPA rewrite rule
+│   └── vite.config.js
+├── Backend/
+│   ├── src/main/java/com/sudoku/
+│   │   ├── config/WebConfig.java
+│   │   ├── constants/GameConstants.java
+│   │   ├── controller/               # GameController, UserController
+│   │   ├── dto/                      # Request & response DTOs + UserStatsDTO
+│   │   ├── entity/                   # Game, User
+│   │   ├── enums/                    # Difficulty, GameStatus, UserType
+│   │   ├── exception/                # GameExceptions, GlobalExceptionHandler
+│   │   ├── mapper/GameMapper.java
+│   │   ├── model/                    # GameState, MoveHistory
+│   │   ├── repository/               # GameRepository, UserRepository
+│   │   ├── service/                  # GameService, PuzzleCache, UserService
+│   │   └── util/                     # BoardUtils, BoardValidator, Generators, SmartHintGenerator
+│   ├── src/main/resources/application.properties
+│   └── src/test/java/com/sudoku/     # SudokuLogicTests, SudokuApplicationTests
+├── screenshots/
+│   ├── home.png
+│   ├── how-to-play.png
+│   └── quick-tips.png
+└── README.md
 ```
+
+</details>
+
+---
 
 ## Getting Started
 
 ### Prerequisites
-
 - Node.js 18+ and npm
 - Java 17+
-- MySQL 8.0+
+- MySQL 8+
 
-### Backend Setup
+### 1. Clone & Database Setup
 
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/TrinadhGorrela/sudoku-react-springboot.git
-   cd Sudoku/Backend
-   ```
-2. Create MySQL database:
-   ```sql
-   CREATE DATABASE sudoku_db;
-   ```
-3. Configure `application.properties`:
+```bash
+git clone https://github.com/TrinadhGorrela/sudoku-react-springboot.git
+cd Sudoku
+```
 
-   Update the database credentials in `Backend/src/main/resources/application.properties` if they differ from the defaults:
-   ```properties
-   spring.datasource.url=jdbc:mysql://localhost:3306/sudoku_db
-   spring.datasource.username=root
-   spring.datasource.password=your_password
-   spring.jpa.hibernate.ddl-auto=update
-   server.port=8080
-   ```
+```sql
+CREATE DATABASE sudoku_db;
+```
 
-4. Build and run using the Maven Wrapper:
-   ```bash
-   # On Windows
-   ./mvnw.cmd spring-boot:run
-   
-   # On macOS/Linux
-   ./mvnw spring-boot:run
-   ```
-   Backend runs on `http://localhost:8080`
+### 2. Backend Setup
 
-### Frontend Setup
+```powershell
+# Windows (PowerShell)
+Copy-Item Backend\.env.example Backend\.env
+# Update Backend\.env with your MySQL credentials, then run:
+cd Backend
+.\mvnw.cmd spring-boot:run
+```
 
-1. Navigate to frontend:
-   ```bash
-   cd ../Frontend
-   ```
-2. Install dependencies:
-   ```bash
-   npm install
-   ```
-3. Start dev server:
-   ```bash
-   npm run dev
-   ```
-   Frontend runs on `http://localhost:5173` (with Vite proxying API calls to 8080)
+```bash
+# macOS / Linux
+cp Backend/.env.example Backend/.env
+cd Backend
+./mvnw spring-boot:run
+```
 
-## API Documentation
+Backend runs on `http://localhost:8080`.
 
-### User Endpoints
+### 3. Frontend Setup
 
-| Method | Endpoint                        | Description                        |
-| ------ | ------------------------------- | ---------------------------------- |
-| POST   | `/api/user/register`            | Register new user                  |
-| POST   | `/api/user/login`               | Login and return user info         |
-| GET    | `/api/user/{userId}/stats`      | Retrieve comprehensive user stats  |
+```bash
+cd Frontend
+npm install
+npm run dev
+```
 
-### Game Endpoints
+Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localhost:8080` via `Frontend/vite.config.js`).
 
-| Method | Endpoint                            | Description             |
-| ------ | ----------------------------------- | ----------------------- |
-| POST   | `/api/game/start?difficulty=MEDIUM` | Create a new game       |
-| GET    | `/api/game/{gameId}`                | Get current board state |
-| POST   | `/api/game/{gameId}/move`           | Place a number in cell  |
-| POST   | `/api/game/{gameId}/undo`           | Undo the last move      |
-| GET    | `/api/game/{gameId}/hint`           | Get a smart logic hint  |
-| POST   | `/api/game/{gameId}/validate`       | Validate if game is won |
-| DELETE | `/api/game/{gameId}`                | Delete/abandon a game   |
+### Environment Variables & Tests
 
-## Screenshots
+<details>
+<summary><strong>Environment variables (<code>Backend/.env</code> &amp; <code>Frontend/.env</code>)</strong></summary>
 
-<div align="center">
-  <img src="screenshots/home.png" alt="Home Page" width="800"/>
-  <br/>
-  <em>Sudoku Application Dashboard</em>
-</div>
+| File | Variable | Description | Default |
+| --- | --- | --- | --- |
+| `Backend/.env` | `SERVER_PORT` | Backend port | `8080` |
+| `Backend/.env` | `DB_URL` | MySQL JDBC URL | `jdbc:mysql://localhost:3306/sudoku_db...` |
+| `Backend/.env` | `DB_USERNAME` | Database username | `root` |
+| `Backend/.env` | `DB_PASSWORD` | Database password | empty |
+| `Backend/.env` | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins | localhost origins |
+| `Backend/.env` | `DDL_AUTO` | Hibernate schema mode (`update` / `validate`) | `update` |
+| `Backend/.env` | `SHOW_SQL` | Log SQL statements | `false` |
+| `Frontend/.env` | `VITE_API_BASE_URL` | Backend base URL for split deployments | empty (same-origin `/api`) |
 
-## Contributing
+</details>
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+```bash
+# Backend unit tests (SudokuLogicTests)
+cd Backend && .\mvnw.cmd test   # or ./mvnw test
+
+# Frontend lint & production build
+cd Frontend && npm run lint && npm run build
+```
+
+---
+
+## Frontend Routes & Shortcuts
+
+| Route | Page | Behavior |
+| --- | --- | --- |
+| `/` | Sudoku Board & Guide | Active game, controls, and How to Play |
+| `/login` | Sign In | Redirects to `/` when already signed in |
+| `/register` | Create Account | Enforces unique `@gmail.com` (usernames may repeat) |
+| `/stats` | Player Statistics | Redirects to `/login` for guests |
+| `*` | Fallback | Redirects unknown routes to `/` |
+
+| Shortcut | Action |
+| --- | --- |
+| `1`–`9` | Place digit (or note); resumes timer if paused |
+| `Backspace` / `Delete` | Clear selected cell |
+| `Arrow keys` | Move selection across cells |
+| `N` | Toggle Notes mode (resumes if paused) |
+| `Ctrl+Z` / `Cmd+Z` | Undo last move (resumes if paused) |
+| `H` | Request smart hint (resumes if paused) |
+| `Space` | Pause / Resume timer |
+| `Enter` / `Esc` | Advance or apply active hint / dismiss hint modal |
+
+---
+
+## API Reference
+
+### Sample `GameResponse`
+
+```json
+{
+  "gameId": "a1b2c3d4",
+  "difficulty": "medium",
+  "mistakes": 1,
+  "timeSeconds": 94,
+  "timerRunning": true,
+  "hintsUsed": 0,
+  "completed": false,
+  "outcome": "IN_PROGRESS",
+  "newBestTime": false,
+  "correct": true,
+  "wrongCells": [[2, 4]],
+  "puzzle": [[5, 3, 0, "..."]],
+  "currentBoard": [[5, 3, 4, "..."]],
+  "notes": [[[], [], [1, 7], "..."]],
+  "hint": null
+}
+```
+
+<details>
+<summary><strong>View all User &amp; Game REST endpoints</strong></summary>
+
+#### User Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/user/register` | Register a new user (unique `@gmail.com` required; usernames may repeat) |
+| `POST` | `/api/user/login` | Login with `@gmail.com` (or unique username) |
+| `GET` | `/api/user/{userId}/stats` | Get user stats & best times per difficulty |
+
+#### Game Endpoints
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `GET` | `/api/game/difficulties` | List available difficulty levels |
+| `POST` | `/api/game/start?difficulty=MEDIUM&userId={optional}` | Start a new game |
+| `GET` | `/api/game/{gameId}` | Get current game state |
+| `POST` | `/api/game/{gameId}/move` | Submit a move (`row`, `col`, `value`) |
+| `POST` | `/api/game/{gameId}/undo` | Undo last move |
+| `POST` | `/api/game/{gameId}/notes` | Save candidate notes |
+| `POST` | `/api/game/{gameId}/timer/pause` | Pause timer |
+| `POST` | `/api/game/{gameId}/timer/resume` | Resume timer |
+| `GET` | `/api/game/{gameId}/hint` | Get smart hint |
+| `DELETE` | `/api/game/{gameId}/hint` | Clear active hint |
+| `POST` | `/api/game/{gameId}/validate` | Validate current board |
+| `DELETE` | `/api/game/{gameId}` | Delete game |
+
+</details>
+
+---
+
+## Deployment
+
+Configure an `index.html` SPA fallback when serving `Frontend/dist` so direct navigation or refreshes on `/login`, `/register`, and `/stats` work cleanly:
+
+- **Vercel:** Included in `Frontend/vercel.json` (`/(.*) -> /index.html`).
+- **Netlify / Cloudflare Pages:** Included in `Frontend/public/_redirects` (`/* /index.html 200`).
+- **Nginx:**
+  ```nginx
+  location / {
+    try_files $uri $uri/ /index.html;
+  }
+  ```
+- **Spring Boot static hosting:** Forward non-API extensionless paths (`/{path:[^\\.]*}`) to `forward:/index.html`.
+- Set `DDL_AUTO=validate` (or use migrations) and configure `CORS_ALLOWED_ORIGINS` to your deployed frontend origin.
+
+---
 
 ## Author
 

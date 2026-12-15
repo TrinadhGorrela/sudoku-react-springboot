@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useCallback } from "react";
 import styles from "./GamePanel.module.css";
 import classNames from "classnames";
 import { formatTime } from "../../utils/sudokuHelpers";
@@ -8,85 +8,63 @@ import {
   MAX_MISTAKES,
 } from "../../constants/gameConstants";
 
-const GamePanel = ({
-  mistakes = 0,
-  time = 0,
-  isTimerRunning = false,
-  selected,
-  handleInput,
-  onTimerToggle,
-  onUndo,
-  onPencil,
-  isNoteMode,
-  onHintRequest,
-  hintsUsed = 0,
-  maxHints = MAX_HINTS,
-  isProcessing = false,
-}) => {
-  const handleNumberClick = (number) => {
-    if (selected) {
-      const [row, col] = selected;
-      handleInput(row, col, number);
-    }
-  };
-
-  const hintsRemaining = maxHints - hintsUsed;
-  const hintsDisabled =
-    !isTimerRunning || hintsUsed >= maxHints || isProcessing;
-
-  return (
-    <div className={styles.gamePanel}>
-      <div className={styles.headerRow}>
-        <div className={styles.statGroup}>
-          <span className={styles.statLabel}>Mistakes</span>
-          <span className={styles.mistakesValue}>
-            {mistakes}/{MAX_MISTAKES}
-          </span>
-        </div>
-        <div className={styles.timeContainer}>
-          <span className={styles.statLabel}>Time</span>
-          <div className={styles.timerDisplay}>
-            <span className={styles.timeValue}>{formatTime(time)}</span>
+const MemoizedNumpad = React.memo(
+  ({ disabled, completedNumbers = [], onNumberClick }) => {
+    return (
+      <div className={styles.numpadGrid}>
+        {Array.from({ length: GRID_SIZE }, (_, i) => i + 1).map((num) => {
+          const isDone = completedNumbers.includes(num);
+          return (
             <button
-              onClick={onTimerToggle}
-              className={styles.timerToggleBtn}
-              disabled={isProcessing}
+              key={num}
+              onClick={() => onNumberClick(num)}
+              className={classNames(styles.numBtn, {
+                [styles.disabled]: disabled,
+                [styles.numBtnCompleted]: isDone,
+              })}
+              disabled={disabled}
+              aria-label={isDone ? `${num} (all placed)` : String(num)}
             >
-              {isTimerRunning ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  fill="currentColor"
-                  viewBox="0 0 16 16"
-                >
-                  <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
-                </svg>
+              <span>{num}</span>
+              {isDone && (
+                <span className={styles.numCheck} aria-hidden="true">
+                  <svg
+                    width="11"
+                    height="11"
+                    viewBox="0 0 16 16"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <polyline points="2.5 8.5 6.5 12.5 13.5 4.5" />
+                  </svg>
+                </span>
               )}
             </button>
-          </div>
-        </div>
+          );
+        })}
       </div>
+    );
+  },
+);
 
+const MemoizedToolsRow = React.memo(
+  ({
+    isNoteMode,
+    hintsDisabled,
+    hintsRemaining,
+    hintsUsed,
+    maxHints,
+    isTimerRunning,
+    onUndo,
+    onPencil,
+    onHintRequest,
+  }) => {
+    return (
       <div className={styles.toolsRow}>
-        <button
-          className={classNames(styles.toolBtn, {
-            [styles.disabled]: isProcessing,
-          })}
-          onClick={onUndo}
-          title="Undo"
-          disabled={isProcessing}
-        >
+        <button className={styles.toolBtn} onClick={onUndo} title="Undo">
           <svg
             xmlns="http://www.w3.org/2000/svg"
             width="20"
@@ -104,11 +82,9 @@ const GamePanel = ({
         <button
           className={classNames(styles.toolBtn, {
             [styles.active]: isNoteMode,
-            [styles.disabled]: isProcessing,
           })}
           onClick={onPencil}
           title={isNoteMode ? "Note Mode (ON)" : "Note Mode (OFF)"}
-          disabled={isProcessing}
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -155,21 +131,147 @@ const GamePanel = ({
           </span>
         </div>
       </div>
+    );
+  },
+);
 
-      <div className={styles.numpadGrid}>
-        {Array.from({ length: GRID_SIZE }, (_, i) => i + 1).map((num) => (
+const GamePanel = ({
+  mistakes = 0,
+  time = 0,
+  isTimerRunning = false,
+  selected,
+  handleInput,
+  onTimerToggle,
+  onUndo,
+  onPencil,
+  isNoteMode,
+  onHintRequest,
+  hintsUsed = 0,
+  maxHints = MAX_HINTS,
+  completedNumbers = [],
+  isCompleted = false,
+}) => {
+  const callbacksRef = React.useRef({
+    handleInput,
+    onUndo,
+    onPencil,
+    onHintRequest,
+    selected,
+  });
+
+  React.useEffect(() => {
+    callbacksRef.current = {
+      handleInput,
+      onUndo,
+      onPencil,
+      onHintRequest,
+      selected,
+    };
+  });
+
+  const handleNumberClick = useCallback((number) => {
+    const currentSelected = callbacksRef.current.selected;
+    if (currentSelected) {
+      const [row, col] = currentSelected;
+      callbacksRef.current.handleInput(row, col, number);
+    }
+  }, []);
+
+  const stableUndo = useCallback(() => callbacksRef.current.onUndo(), []);
+  const stablePencil = useCallback(() => callbacksRef.current.onPencil(), []);
+  const stableHintRequest = useCallback(
+    () => callbacksRef.current.onHintRequest(),
+    [],
+  );
+
+  const hintsRemaining = maxHints - hintsUsed;
+  const hintsDisabled = isCompleted || hintsUsed >= maxHints;
+  const numpadDisabled = isCompleted;
+
+  return (
+    <div className={styles.gamePanel}>
+      <div className={styles.headerRow}>
+        <div
+          className={styles.statGroup}
+          aria-label={`Mistakes: ${mistakes} out of ${MAX_MISTAKES}`}
+        >
+          <span className={styles.statLabel}>Mistakes</span>
+          <div className={styles.mistakesCounter}>
+            <span className={styles.digitViewport} aria-hidden="true">
+              <span
+                className={classNames(styles.digitTrack, {
+                  [styles.digitTrackNoTransition]: mistakes === 0,
+                })}
+                style={{
+                  transform: `translateY(-${Math.min(Math.max(mistakes, 0), MAX_MISTAKES) * 22}px)`,
+                }}
+              >
+                {Array.from({ length: MAX_MISTAKES + 1 }, (_, n) => (
+                  <span key={n} className={styles.digitSlot}>
+                    {n}
+                  </span>
+                ))}
+              </span>
+            </span>
+            <span className={styles.mistakesTotal} aria-hidden="true">
+              /{MAX_MISTAKES}
+            </span>
+          </div>
+        </div>
+        <div className={styles.timeContainer}>
+          <div className={styles.timeStack}>
+            <span className={styles.statLabel}>Time</span>
+            <span className={styles.timeValue}>{formatTime(time)}</span>
+          </div>
           <button
-            key={num}
-            onClick={() => handleNumberClick(num)}
-            className={classNames(styles.numBtn, {
-              [styles.disabled]: isProcessing,
-            })}
-            disabled={isProcessing}
+            onClick={onTimerToggle}
+            className={styles.timerToggleBtn}
+            aria-label={isTimerRunning ? "Pause timer" : "Resume timer"}
           >
-            {num}
+            {isTimerRunning ? (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                fill="currentColor"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path d="M5.5 3.5A1.5 1.5 0 0 1 7 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5zm5 0A1.5 1.5 0 0 1 12 5v6a1.5 1.5 0 0 1-3 0V5a1.5 1.5 0 0 1 1.5-1.5z" />
+              </svg>
+            ) : (
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="14"
+                height="14"
+                fill="currentColor"
+                viewBox="0 0 16 16"
+                aria-hidden="true"
+              >
+                <path d="m11.596 8.697-6.363 3.692c-.54.313-1.233-.066-1.233-.697V4.308c0-.63.692-1.01 1.233-.696l6.363 3.692a.802.802 0 0 1 0 1.393z" />
+              </svg>
+            )}
           </button>
-        ))}
+        </div>
       </div>
+
+      <MemoizedToolsRow
+        isNoteMode={isNoteMode}
+        hintsDisabled={hintsDisabled}
+        hintsRemaining={hintsRemaining}
+        hintsUsed={hintsUsed}
+        maxHints={maxHints}
+        isTimerRunning={isTimerRunning}
+        onUndo={stableUndo}
+        onPencil={stablePencil}
+        onHintRequest={stableHintRequest}
+      />
+
+      <MemoizedNumpad
+        disabled={numpadDisabled}
+        completedNumbers={completedNumbers}
+        onNumberClick={handleNumberClick}
+      />
     </div>
   );
 };

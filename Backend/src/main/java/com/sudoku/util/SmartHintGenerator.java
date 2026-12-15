@@ -135,13 +135,19 @@ public class SmartHintGenerator {
         public int value;
         public String strategy;
         public String explanation;
+        public int hintsUsed;
 
         public HintInfo(int row, int col, int value, String strategy, String explanation) {
+            this(row, col, value, strategy, explanation, 0);
+        }
+
+        public HintInfo(int row, int col, int value, String strategy, String explanation, int hintsUsed) {
             this.row = row;
             this.col = col;
             this.value = value;
             this.strategy = strategy;
             this.explanation = explanation;
+            this.hintsUsed = hintsUsed;
         }
 
         @Override

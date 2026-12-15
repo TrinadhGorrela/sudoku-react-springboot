@@ -5,7 +5,8 @@
   right: 0;
   display: flex;
   justify-content: center;
-  padding-top: 20px;
+  padding: 20px 12px 0;
+  z-index: 40;
 }
 
 .hintModal {

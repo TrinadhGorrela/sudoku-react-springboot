@@ -1,0 +1,257 @@
+.statsContainer {
+  min-height: 100vh;
+  width: 100%;
+  background: #f0f4f8;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 28px 20px;
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
+}
+
+.statsCard {
+  width: 100%;
+  max-width: 720px;
+  background: #ffffff;
+  border-radius: 18px;
+  border: 1px solid #e6ebf2;
+  box-shadow: 0 12px 32px rgba(52, 72, 97, 0.09);
+  padding: 32px;
+}
+
+.topBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #eef2f7;
+  margin-bottom: 24px;
+}
+
+.profileInfo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4a6fa5 0%, #325aaf 100%);
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #344861;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  color: #6b7c8c;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.backBtn {
+  background: #ffffff;
+  color: #325aaf;
+  border: 1px solid #c8d8f0;
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.backBtn:hover {
+  background: #f5f8ff;
+  border-color: #9fb7de;
+}
+
+.loadingState {
+  text-align: center;
+  padding: 40px 16px;
+  color: #6b7c8c;
+  font-size: 0.98rem;
+  font-weight: 500;
+}
+
+.errorBox {
+  background: #fbeaec;
+  border: 1px solid #f3bfc9;
+  border-radius: 12px;
+  padding: 20px;
+  text-align: center;
+}
+
+.errorText {
+  margin: 0 0 14px;
+  color: #d9535f;
+  font-weight: 600;
+}
+
+.errorActions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.secondaryBtn,
+.logoutBtn {
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.secondaryBtn {
+  background: #ffffff;
+  color: #325aaf;
+  border: 1px solid #c8d8f0;
+}
+
+.logoutBtn {
+  background: #d9535f;
+  color: #ffffff;
+  border: 1px solid #d9535f;
+}
+
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+
+.summaryCard {
+  background: #f8fafd;
+  border: 1px solid #e6ebf2;
+  border-radius: 14px;
+  padding: 18px 14px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.summaryLabel {
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #6b7c8c;
+}
+
+.summaryValue {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #325aaf;
+  line-height: 1.1;
+}
+
+.sectionHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #344861;
+}
+
+.sectionHint {
+  font-size: 0.84rem;
+  color: #6b7c8c;
+}
+
+.bestTimesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.timeCard {
+  background: #f8fafd;
+  border: 1px solid #e6ebf2;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.timeCard.hasBest {
+  background: #eef4fc;
+  border-color: #c8daf4;
+}
+
+.timeDifficulty {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #5f6f82;
+}
+
+.timeValue {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #8a99ad;
+  font-variant-numeric: tabular-nums;
+}
+
+.hasBest .timeValue {
+  color: #325aaf;
+}
+
+@media (max-width: 640px) {
+  .statsCard {
+    padding: 22px 18px;
+  }
+
+  .topBar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .summaryGrid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .bestTimesGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sectionHeader {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

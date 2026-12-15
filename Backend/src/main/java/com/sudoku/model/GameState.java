@@ -1,10 +1,11 @@
-package com.sudoku.dto;
+package com.sudoku.model;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.sudoku.constants.GameConstants;
 import lombok.Data;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Data
 public class GameState {
@@ -35,11 +36,32 @@ public class GameState {
     @JsonProperty("completed")
     private boolean completed;
 
+    @JsonProperty("outcome")
+    private String outcome = "IN_PROGRESS";
+
+    @JsonProperty("newBestTime")
+    private boolean newBestTime;
+
     @JsonProperty("timeElapsed")
     private long timeElapsed;
 
+    @JsonProperty("timeSeconds")
+    private long timeSeconds;
+
+    @JsonProperty("timerRunning")
+    private boolean timerRunning;
+
+    @JsonProperty("lastResumedAt")
+    private long lastResumedAt;
+
+    @JsonProperty("hintsUsed")
+    private int hintsUsed;
+
     @JsonProperty("notes")
     private List<List<List<Integer>>> notes;
+
+    @JsonProperty("hint")
+    private Map<String, Object> hint;
 
     private List<MoveHistory> moveHistory = new ArrayList<>();
 

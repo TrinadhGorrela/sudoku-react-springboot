@@ -1,34 +1,28 @@
 import React from "react";
 import styles from "./DifficultySelector.module.css";
 
-const DifficultySelector = ({ difficulty, setDifficulty }) => {
-  const difficulties = [
-    { label: "Easy", value: "EASY" },
-    { label: "Medium", value: "MEDIUM" },
-    { label: "Hard", value: "HARD" },
-    { label: "Expert", value: "EXPERT" },
-    { label: "Master", value: "MASTER" },
-    { label: "Extreme", value: "EXTREME" },
-  ];
+const DifficultySelector = React.memo(
+  ({ difficulty, difficulties = [], setDifficulty, disabled = false }) => {
+    if (difficulties.length === 0) {
+      return <span className={styles.loading}>Loading difficulties...</span>;
+    }
 
-  return (
-    <div className={styles.container}>
-      <span>Difficulty: </span>
-      {difficulties.map((diff) => (
-        <button
-          key={diff.value}
-          onClick={() => setDifficulty(diff.value)}
-          className={styles.buttons}
-          style={{
-            backgroundColor: difficulty === diff.value ? "#4a6fa5" : "#f0f0f0",
-            color: difficulty === diff.value ? "white" : "black",
-          }}
-        >
-          {diff.label}
-        </button>
-      ))}
-    </div>
-  );
-};
+    return (
+      <div className={styles.container}>
+        <span className={styles.label}>Difficulty:</span>
+        {difficulties.map((diff) => (
+          <button
+            key={diff.value}
+            onClick={() => setDifficulty(diff.value)}
+            className={`${styles.buttons} ${difficulty === diff.value ? styles.active : ""}`}
+            disabled={disabled}
+          >
+            {diff.label}
+          </button>
+        ))}
+      </div>
+    );
+  },
+);
 
 export default DifficultySelector;

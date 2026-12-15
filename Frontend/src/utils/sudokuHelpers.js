@@ -7,64 +7,47 @@ export const formatTime = (seconds) => {
   return `${minutes.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 };
 
-// ============ VALIDATION HELPERS ============
-export const isValidSudokuMove = (board, row, col, value) => {
-  if (value === null || value < 1 || value > GRID_SIZE) return false;
+export const getEmptyNotes = () =>
+  Array(GRID_SIZE)
+    .fill(null)
+    .map(() =>
+      Array(GRID_SIZE)
+        .fill(null)
+        .map(() => []),
+    );
 
-  for (let c = 0; c < GRID_SIZE; c++) {
-    if (c !== col && board[row][c] === value) return false;
-  }
+export const removeRelatedNotes = (notes, row, col, value) => {
+  const newNotes = notes.map((noteRow) => noteRow.map((cell) => [...cell]));
 
-  for (let r = 0; r < GRID_SIZE; r++) {
-    if (r !== row && board[r][col] === value) return false;
+  for (let i = 0; i < GRID_SIZE; i++) {
+    newNotes[row][i] = newNotes[row][i].filter((n) => n !== value);
+    newNotes[i][col] = newNotes[i][col].filter((n) => n !== value);
   }
 
   const boxStride = GRID_SIZE / 3;
   const boxRow = Math.floor(row / boxStride) * boxStride;
   const boxCol = Math.floor(col / boxStride) * boxStride;
-
   for (let r = boxRow; r < boxRow + boxStride; r++) {
     for (let c = boxCol; c < boxCol + boxStride; c++) {
-      if (r !== row && c !== col && board[r][c] === value) return false;
+      newNotes[r][c] = newNotes[r][c].filter((n) => n !== value);
     }
   }
 
-  return true;
+  return newNotes;
 };
 
-// ============ LOCALSTORAGE HELPERS ============
-
-export const saveGameState = (
-  gameId,
-  difficulty,
-  time,
-  timerRunning,
-  board,
-  puzzle,
-) => {
+export const saveGameIdentity = (gameId, difficulty) => {
+  if (!gameId) return;
   storageManager.save("sudokuGameId", gameId);
   storageManager.save("sudokuDifficulty", difficulty);
-  storageManager.save("sudokuTime", time);
-  storageManager.save("sudokuTimerRunning", timerRunning);
-
-  if (board && puzzle) {
-    storageManager.save("sudokuBoard", board);
-    storageManager.save("sudokuPuzzle", puzzle);
-  }
 };
 
-export const loadGameState = () => {
-  return {
-    gameId: storageManager.load("sudokuGameId", null),
-    difficulty: storageManager.load("sudokuDifficulty", "MEDIUM"),
-    time: storageManager.load("sudokuTime", 0),
-    timerRunning: storageManager.load("sudokuTimerRunning", false),
-    board: storageManager.load("sudokuBoard", null),
-    puzzle: storageManager.load("sudokuPuzzle", null),
-  };
-};
+export const loadGameIdentity = () => ({
+  gameId: storageManager.load("sudokuGameId", null),
+  difficulty: storageManager.load("sudokuDifficulty", "MEDIUM"),
+});
 
-export const clearGameState = () => {
+export const clearGameIdentity = () => {
   const keys = [
     "sudokuGameId",
     "sudokuDifficulty",
@@ -72,7 +55,21 @@ export const clearGameState = () => {
     "sudokuTimerRunning",
     "sudokuBoard",
     "sudokuPuzzle",
+    "sudokuNotes",
+    "sudokuHintsUsed",
+    "sudokuHint",
   ];
 
   keys.forEach((key) => storageManager.remove(key));
+};
+
+export const saveUserSession = (user) => {
+  if (!user) return;
+  storageManager.save("sudokuUser", user);
+};
+
+export const loadUserSession = () => storageManager.load("sudokuUser", null);
+
+export const clearUserSession = () => {
+  storageManager.remove("sudokuUser");
 };

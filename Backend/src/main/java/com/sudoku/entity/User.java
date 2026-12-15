@@ -1,5 +1,6 @@
 package com.sudoku.entity;
 
+import com.sudoku.enums.Difficulty;
 import com.sudoku.enums.UserType;
 import jakarta.persistence.*;
 import lombok.Data;
@@ -19,10 +20,9 @@ public class User {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20, columnDefinition = "VARCHAR(20)")
     private UserType userType = UserType.ANONYMOUS;
 
-    @Column(unique = true)
     private String username;
 
     @Column(unique = true)
@@ -51,10 +51,54 @@ public class User {
     @Column(nullable = false)
     private LocalDateTime lastActive = LocalDateTime.now();
 
+    public boolean updateBestTime(Difficulty difficulty, long completionTime) {
+        switch (difficulty) {
+            case EASY:
+                if (bestTimeEasy == null || completionTime < bestTimeEasy) {
+                    bestTimeEasy = completionTime;
+                    return true;
+                }
+                return false;
+            case MEDIUM:
+                if (bestTimeMedium == null || completionTime < bestTimeMedium) {
+                    bestTimeMedium = completionTime;
+                    return true;
+                }
+                return false;
+            case HARD:
+                if (bestTimeHard == null || completionTime < bestTimeHard) {
+                    bestTimeHard = completionTime;
+                    return true;
+                }
+                return false;
+            case EXPERT:
+                if (bestTimeExpert == null || completionTime < bestTimeExpert) {
+                    bestTimeExpert = completionTime;
+                    return true;
+                }
+                return false;
+            case MASTER:
+                if (bestTimeMaster == null || completionTime < bestTimeMaster) {
+                    bestTimeMaster = completionTime;
+                    return true;
+                }
+                return false;
+            case EXTREME:
+                if (bestTimeExtreme == null || completionTime < bestTimeExtreme) {
+                    bestTimeExtreme = completionTime;
+                    return true;
+                }
+                return false;
+            default:
+                return false;
+        }
+    }
+
     public String getDisplayName() {
         if (userType == UserType.REGISTERED && username != null) {
             return username;
         }
+        
         return "Player #" + id;
     }
 }

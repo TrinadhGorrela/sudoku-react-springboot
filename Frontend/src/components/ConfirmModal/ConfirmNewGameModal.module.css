@@ -1,0 +1,88 @@
+.confirmModal :global(.modal-dialog) {
+  max-width: 390px;
+}
+
+.confirmModal :global(.modal-content) {
+  border-radius: 18px;
+  border: 1px solid #e6ebf2;
+  box-shadow: 0 16px 40px rgba(52, 72, 97, 0.18);
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
+}
+
+.body {
+  padding: 26px 24px 22px;
+  text-align: center;
+}
+
+.iconBadge {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  background: #e2ebf3;
+  color: #325aaf;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #344861;
+}
+
+.message {
+  margin: 0 0 22px;
+  font-size: 0.93rem;
+  color: #5f6f82;
+  line-height: 1.55;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.cancelBtn,
+.confirmBtn {
+  width: 100%;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.cancelBtn {
+  background: #ffffff;
+  color: #4f627a;
+  border: 1px solid #d5deea;
+}
+
+.cancelBtn:hover {
+  background: #f8fafd;
+  color: #344861;
+}
+
+.confirmBtn {
+  background: #325aaf;
+  color: #ffffff;
+  border: 1px solid #325aaf;
+}
+
+.confirmBtn:hover {
+  background: #284c96;
+}
+
+.cancelBtn:active,
+.confirmBtn:active {
+  transform: translateY(1px);
+}

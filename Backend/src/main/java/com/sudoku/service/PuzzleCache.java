@@ -1,0 +1,80 @@
+package com.sudoku.service;
+
+import com.sudoku.enums.Difficulty;
+import com.sudoku.util.CompletedBoardGenerator;
+import com.sudoku.util.PuzzleGenerator;
+import jakarta.annotation.PostConstruct;
+import org.springframework.stereotype.Component;
+
+import java.util.Queue;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+@Component
+public class PuzzleCache {
+
+    private static final int POOL_SIZE = 3;
+
+    private final java.util.Map<Difficulty, Queue<PuzzlePair>> pools = new ConcurrentHashMap<>();
+    private final Set<Difficulty> warming = ConcurrentHashMap.newKeySet();
+
+    @PostConstruct
+    public void warmUp() {
+        for (Difficulty difficulty : Difficulty.values()) {
+            replenish(difficulty);
+        }
+    }
+
+    public PuzzlePair get(Difficulty difficulty) {
+        Queue<PuzzlePair> pool = pools.computeIfAbsent(difficulty, key -> new ConcurrentLinkedQueue<>());
+        PuzzlePair pair = pool.poll();
+        if (pair == null) {
+            pair = generate(difficulty);
+        }
+        replenish(difficulty);
+        return pair;
+    }
+
+    private void replenish(Difficulty difficulty) {
+        Queue<PuzzlePair> pool = pools.computeIfAbsent(difficulty, key -> new ConcurrentLinkedQueue<>());
+        if (pool.size() >= POOL_SIZE || !warming.add(difficulty)) {
+            return;
+        }
+
+        CompletableFuture.runAsync(() -> {
+            try {
+                while (pool.size() < POOL_SIZE) {
+                    pool.offer(generate(difficulty));
+                }
+            } finally {
+                warming.remove(difficulty);
+            }
+        });
+    }
+
+    private PuzzlePair generate(Difficulty difficulty) {
+        int[][] solution = CompletedBoardGenerator.puzzle();
+        int[][] puzzle = PuzzleGenerator.generatePuzzle(solution, difficulty.getValue());
+        return new PuzzlePair(puzzle, solution);
+    }
+
+    public static class PuzzlePair {
+        private final int[][] puzzle;
+        private final int[][] solution;
+
+        private PuzzlePair(int[][] puzzle, int[][] solution) {
+            this.puzzle = puzzle;
+            this.solution = solution;
+        }
+
+        public int[][] getPuzzle() {
+            return puzzle;
+        }
+
+        public int[][] getSolution() {
+            return solution;
+        }
+    }
+}

@@ -1,13 +1,14 @@
 package com.sudoku.util;
 
 import com.sudoku.constants.GameConstants;
+import com.sudoku.enums.Difficulty;
 import java.util.*;
 
 public class PuzzleGenerator {
 
     public static int[][] generatePuzzle(int[][] solvedBoard, String difficulty) {
         int[][] puzzle = BoardUtils.copyBoard(solvedBoard);
-        int targetCellsToRemove = getTargetCells(difficulty);
+        int targetCellsToRemove = Difficulty.fromString(difficulty).getCellsToRemove();
         List<int[]> positions = getAllPositionsRandomized();
         int cellsRemoved = 0;
 
@@ -34,30 +35,10 @@ public class PuzzleGenerator {
         }
 
         if (cellsRemoved < targetCellsToRemove) {
-            puzzle = attemptAdditionalRemovals(puzzle, solvedBoard,
-                    targetCellsToRemove - cellsRemoved);
+            puzzle = attemptAdditionalRemovals(puzzle, targetCellsToRemove - cellsRemoved);
         }
 
         return puzzle;
-    }
-
-    private static int getTargetCells(String difficulty) {
-        switch (difficulty.toLowerCase()) {
-            case "easy":
-                return 35; 
-            case "medium":
-                return 45;
-            case "hard":
-                return 55;
-            case "expert":
-                return 60;
-            case "master":
-                return 65;
-            case "extreme":
-                return 70;
-            default:
-                return 45;
-        }
     }
 
     private static List<int[]> getAllPositionsRandomized() {
@@ -114,8 +95,7 @@ public class PuzzleGenerator {
         return solutionCount;
     }
 
-    private static int[][] attemptAdditionalRemovals(int[][] puzzle, int[][] solvedBoard,
-            int remainingToRemove) {
+    private static int[][] attemptAdditionalRemovals(int[][] puzzle, int remainingToRemove) {
         if (remainingToRemove <= 0) {
             return puzzle;
         }
@@ -136,7 +116,6 @@ public class PuzzleGenerator {
             }
 
             int originalValue = currentPuzzle[row][col];
-
             currentPuzzle[row][col] = 0;
 
             if (hasUniqueSolution(currentPuzzle)) {

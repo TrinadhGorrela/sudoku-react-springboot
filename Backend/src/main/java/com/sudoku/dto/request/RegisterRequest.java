@@ -2,6 +2,7 @@ package com.sudoku.dto.request;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -16,6 +17,7 @@ public class RegisterRequest {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
+    @Pattern(regexp = "(?i)^\\s*[A-Za-z0-9._%+-]+@gmail\\.com\\s*$", message = "Email must be a valid @gmail.com address")
     private String email;
 
     @NotBlank(message = "Password is required")

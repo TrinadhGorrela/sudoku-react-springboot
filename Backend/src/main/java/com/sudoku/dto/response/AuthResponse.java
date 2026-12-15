@@ -12,7 +12,7 @@ public class AuthResponse {
     private String userType;
     private String anonymousToken;
     private String message;
-    
+
     public AuthResponse(Long userId, String username, String email, String userType, String anonymousToken) {
         this.userId = userId;
         this.username = username;

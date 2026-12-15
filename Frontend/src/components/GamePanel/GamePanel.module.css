@@ -4,14 +4,14 @@
   width: 300px;
   background-color: white;
   padding: 20px;
-  font-family: Arial, sans-serif;
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
   border-radius: 8px;
 }
 
 .headerRow {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   margin-bottom: 20px;
   color: #6e7c8c;
 }
@@ -19,40 +19,91 @@
 .statGroup {
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 
 .statLabel {
   font-size: 13px;
-  font-weight: bold;
+  font-weight: 600;
+  color: #6e7c8c;
+  line-height: 1.2;
 }
 
-.mistakesValue {
+.mistakesCounter {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  line-height: 22px;
   font-size: 16px;
-  color: #325aaf;
+  font-weight: 600;
+  color: #6e7c8c;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
+}
+
+.digitViewport {
+  display: inline-block;
+  height: 22px;
+  overflow: hidden;
+}
+
+.digitTrack {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.digitTrackNoTransition {
+  transition: none;
+}
+
+.digitSlot {
+  height: 22px;
+  line-height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mistakesTotal {
+  height: 22px;
+  line-height: 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .digitTrack {
+    transition: none;
+  }
 }
 
 .timeContainer {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: center;
+  gap: 10px;
 }
 
-.timerDisplay {
+.timeStack {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 8px;
 }
 
 .timeValue {
+  height: 22px;
+  line-height: 22px;
   font-size: 16px;
+  font-weight: 600;
   color: #6e7c8c;
+  font-variant-numeric: tabular-nums;
+  margin-top: 2px;
 }
 
 .timerToggleBtn {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background-color: #e2ebf3;
+  background-color: #eaeef4;
   border: none;
   display: flex;
   align-items: center;
@@ -60,6 +111,11 @@
   cursor: pointer;
   padding: 0;
   color: #6e7c8c;
+  transition: background-color 0.15s ease;
+}
+
+.timerToggleBtn:hover {
+  background-color: #dce3ed;
 }
 
 .toolsRow {
@@ -152,28 +208,97 @@
 }
 
 .numBtn {
+  position: relative;
   height: 60px;
-  font-size: 32px;
+  font-size: 36px;
   font-weight: 400;
   color: #325aaf;
-  background-color: #e2ebf3;
+  background-color: #eaeef4;
   border: none;
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
-  transition: background-color 0.1s;
+  transition:
+    background-color 0.1s,
+    color 0.15s,
+    opacity 0.15s;
+  font-family: "Segoe UI", "Source Sans 3", Arial, sans-serif;
 }
 
-.numBtn:hover {
-  background-color: #d0e1f0;
+.numBtn:hover:not(:disabled) {
+  background-color: #dce3ed;
 }
 
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: translateY(-10px);
+.numBtnCompleted {
+  background-color: #f3f6fa;
+  color: #9aa7b8;
+  opacity: 0.72;
+}
+
+.numBtnCompleted:hover:not(:disabled) {
+  background-color: #eaedf4;
+}
+
+.numCheck {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background-color: #e2ebf3;
+  color: #325aaf;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+@media (max-width: 900px) {
+  .gamePanel {
+    width: min(100%, 490px);
+    padding: 16px 18px;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+}
+
+@media (max-width: 600px) {
+  .gamePanel {
+    width: min(calc(100vw - 16px), 440px);
+    padding: 14px 12px;
+  }
+
+  .headerRow {
+    margin-bottom: 14px;
+  }
+
+  .toolsRow {
+    margin-bottom: 16px;
+  }
+
+  .toolBtn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .numpadGrid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 5px;
+    margin-bottom: 4px;
+  }
+
+  .numBtn {
+    height: 46px;
+    font-size: 22px;
+  }
+
+  .numCheck {
+    top: 2px;
+    right: 2px;
+    width: 12px;
+    height: 12px;
+  }
+
+  .numCheck svg {
+    width: 8px;
+    height: 8px;
   }
 }

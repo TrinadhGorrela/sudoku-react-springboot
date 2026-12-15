@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { userAPI } from "../../services/api";
+import PasswordInput from "./PasswordInput";
 import styles from "./AuthStyles.module.css";
 
-const LoginPage = ({ onBack, onRegisterClick, onLoginSuccess }) => {
+const LoginPage = React.memo(({ onBack, onRegisterClick, onLoginSuccess }) => {
   const [usernameOrEmail, setUsernameOrEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -32,7 +33,7 @@ const LoginPage = ({ onBack, onRegisterClick, onLoginSuccess }) => {
 
         <form onSubmit={handleSubmit} className={styles.form}>
           <div className={styles.inputGroup}>
-            <label>Username or Email</label>
+            <label>Gmail</label>
             <input
               type="text"
               value={usernameOrEmail}
@@ -43,11 +44,11 @@ const LoginPage = ({ onBack, onRegisterClick, onLoginSuccess }) => {
 
           <div className={styles.inputGroup}>
             <label>Password</label>
-            <input
-              type="password"
+            <PasswordInput
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
+              autoComplete="current-password"
             />
           </div>
 
@@ -71,6 +72,6 @@ const LoginPage = ({ onBack, onRegisterClick, onLoginSuccess }) => {
       </div>
     </div>
   );
-};
+});
 
 export default LoginPage;

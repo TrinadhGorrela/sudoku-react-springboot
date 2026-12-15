@@ -1,33 +1,43 @@
 package com.sudoku.service;
 
 import com.sudoku.entity.User;
+import com.sudoku.enums.Difficulty;
 import com.sudoku.enums.UserType;
+import com.sudoku.exception.GameExceptions;
 import com.sudoku.repository.UserRepository;
 import org.mindrot.jbcrypt.BCrypt;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 
 @Service
 public class UserService {
 
-    @Autowired
-    private UserRepository userRepository;
+    private static final Pattern GMAIL_PATTERN = Pattern.compile("^[a-z0-9._%+-]+@gmail\\.com$");
+
+    private final UserRepository userRepository;
+
+    public UserService(UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     @Transactional
     public User registerNewUser(String username, String email, String password) {
-        if (userRepository.existsByUsername(username)) {
-            throw new RuntimeException("Username already taken");
+        String cleanUsername = username != null ? username.trim() : "";
+        String cleanEmail = email != null ? email.trim().toLowerCase(Locale.ROOT) : "";
+        if (!GMAIL_PATTERN.matcher(cleanEmail).matches()) {
+            throw new IllegalArgumentException("Email must be a valid @gmail.com address");
         }
-        if (userRepository.existsByEmail(email)) {
-            throw new RuntimeException("Email already taken");
+        if (userRepository.existsByEmail(cleanEmail)) {
+            throw new GameExceptions.Conflict("Gmail already registered. Please log in instead.");
         }
         User user = new User();
         user.setUserType(UserType.REGISTERED);
-        user.setUsername(username);
-        user.setEmail(email);
+        user.setUsername(cleanUsername);
+        user.setEmail(cleanEmail);
         user.setPasswordHash(BCrypt.hashpw(password, BCrypt.gensalt()));
         user.setRegisteredAt(LocalDateTime.now());
         user.setCreatedAt(LocalDateTime.now());
@@ -36,13 +46,26 @@ public class UserService {
     }
 
     public User login(String usernameOrEmail, String password) {
-        User user = userRepository.findByUsernameOrEmail(usernameOrEmail, usernameOrEmail)
-            .orElseThrow(() -> new RuntimeException("Invalid credentials"));
-        if (user.getUserType() != UserType.REGISTERED) {
-            throw new RuntimeException("User is not registered");
+        String identifier = usernameOrEmail != null ? usernameOrEmail.trim() : "";
+        User user;
+        if (identifier.contains("@")) {
+            user = userRepository.findByEmail(identifier.toLowerCase(Locale.ROOT))
+                    .orElseThrow(GameExceptions.InvalidCredentials::new);
+        } else {
+            List<User> matches = userRepository.findAllByUsername(identifier);
+            if (matches.isEmpty()) {
+                throw new GameExceptions.InvalidCredentials();
+            }
+            if (matches.size() > 1) {
+                throw new GameExceptions.Conflict("Multiple accounts use this username. Please sign in with your @gmail.com address.");
+            }
+            user = matches.get(0);
         }
-        if (!BCrypt.checkpw(password, user.getPasswordHash())) {
-            throw new RuntimeException("Invalid credentials");
+        if (user.getUserType() != UserType.REGISTERED
+                || user.getPasswordHash() == null
+                || user.getPasswordHash().isBlank()
+                || !BCrypt.checkpw(password, user.getPasswordHash())) {
+            throw new GameExceptions.InvalidCredentials();
         }
         user.setLastActive(LocalDateTime.now());
         userRepository.save(user);
@@ -51,40 +74,16 @@ public class UserService {
 
     public User getUserById(Long userId) {
         return userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(GameExceptions.UserNotFound::new);
     }
 
     @Transactional
-    public void updateUserStats(Long userId, String difficulty, long completionTime, int mistakes) {
+    public boolean recordWin(Long userId, String difficulty, long completionTime) {
         User user = getUserById(userId);
         user.setGamesWon(user.getGamesWon() + 1);
-        switch (difficulty.toLowerCase()) {
-            case "easy":
-                if (user.getBestTimeEasy() == null || completionTime < user.getBestTimeEasy())
-                    user.setBestTimeEasy(completionTime);
-                break;
-            case "medium":
-                if (user.getBestTimeMedium() == null || completionTime < user.getBestTimeMedium())
-                    user.setBestTimeMedium(completionTime);
-                break;
-            case "hard":
-                if (user.getBestTimeHard() == null || completionTime < user.getBestTimeHard())
-                    user.setBestTimeHard(completionTime);
-                break;
-            case "expert":
-                if (user.getBestTimeExpert() == null || completionTime < user.getBestTimeExpert())
-                    user.setBestTimeExpert(completionTime);
-                break;
-            case "master":
-                if (user.getBestTimeMaster() == null || completionTime < user.getBestTimeMaster())
-                    user.setBestTimeMaster(completionTime);
-                break;
-            case "extreme":
-                if (user.getBestTimeExtreme() == null || completionTime < user.getBestTimeExtreme())
-                    user.setBestTimeExtreme(completionTime);
-                break;
-        }
+        boolean newBestTime = user.updateBestTime(Difficulty.fromString(difficulty), completionTime);
         userRepository.save(user);
+        return newBestTime;
     }
 
     @Transactional

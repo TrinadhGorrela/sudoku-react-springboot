@@ -1,7 +1,8 @@
 import { GRID_SIZE } from "../constants/gameConstants";
 
-const API_BASE_URL = "/api/game";
-const USER_API_URL = "/api/user";
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE_URL = `${API_BASE}/api/game`;
+const USER_API_URL = `${API_BASE}/api/user`;
 
 async function apiCall(url, options = {}) {
   try {
@@ -31,6 +32,9 @@ async function apiCall(url, options = {}) {
       if (response.status === 409 && url.includes("/undo")) {
         throw new Error(errorMsg || "Cannot undo - game is completed");
       }
+      if (response.status === 409 && url.includes("/user/")) {
+        throw new Error(errorMsg || "Account already exists");
+      }
       if (response.status === 409) {
         throw new Error(errorMsg || "Game already completed");
       }
@@ -41,7 +45,7 @@ async function apiCall(url, options = {}) {
       throw new Error(errorMsg || `HTTP error! status: ${response.status}`);
     }
 
-    if (response.status === 204 || options.method === "DELETE") {
+    if (response.status === 204) {
       return response;
     }
 
@@ -106,11 +110,17 @@ const formatGameData = (data) => {
   if (!data) return data;
   data.puzzle = convertToFrontendFormat(data.puzzle);
   data.currentBoard = convertToFrontendFormat(data.currentBoard);
-  data.solution = convertToFrontendFormat(data.solution);
+  data.wrongCells = Array.isArray(data.wrongCells)
+    ? data.wrongCells.map(([row, col]) => `${row}-${col}`)
+    : [];
   return data;
 };
 
 export const gameAPI = {
+  getDifficulties: async () => {
+    return await apiCall(`${API_BASE_URL}/difficulties`);
+  },
+
   startGame: async (difficulty, userId) => {
     const difficultyParam = (difficulty || "MEDIUM").toUpperCase();
     const url = userId
@@ -145,8 +155,40 @@ export const gameAPI = {
     return formatGameData(data);
   },
 
+  updateNotes: async (gameId, notes) => {
+    const data = await apiCall(`${API_BASE_URL}/${gameId}/notes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ notes }),
+    });
+    return formatGameData(data);
+  },
+
+  pauseTimer: async (gameId) => {
+    const data = await apiCall(`${API_BASE_URL}/${gameId}/timer/pause`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    return formatGameData(data);
+  },
+
+  resumeTimer: async (gameId) => {
+    const data = await apiCall(`${API_BASE_URL}/${gameId}/timer/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    return formatGameData(data);
+  },
+
   getHint: async (gameId) => {
     return await apiCall(`${API_BASE_URL}/${gameId}/hint`);
+  },
+
+  clearHint: async (gameId) => {
+    const data = await apiCall(`${API_BASE_URL}/${gameId}/hint`, {
+      method: "DELETE",
+    });
+    return formatGameData(data);
   },
 
   validateSolution: async (gameId) => {
