@@ -8,6 +8,7 @@ import jakarta.annotation.PreDestroy;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,8 +19,13 @@ import java.util.concurrent.Executors;
 @Component
 public class PuzzleCache {
 
-    @Value("${sudoku.cache.pool-size:2}")
-    private int poolSize = 2;
+    private static final List<Difficulty> STARTUP_WARMUP_DIFFICULTIES = List.of(
+            Difficulty.MEDIUM,
+            Difficulty.EASY,
+            Difficulty.HARD);
+
+    @Value("${sudoku.cache.pool-size:1}")
+    private int poolSize = 1;
 
     @Value("${sudoku.cache.warmup-enabled:true}")
     private boolean warmupEnabled = true;
@@ -37,7 +43,7 @@ public class PuzzleCache {
         if (!warmupEnabled) {
             return;
         }
-        for (Difficulty difficulty : Difficulty.values()) {
+        for (Difficulty difficulty : STARTUP_WARMUP_DIFFICULTIES) {
             replenish(difficulty);
         }
     }

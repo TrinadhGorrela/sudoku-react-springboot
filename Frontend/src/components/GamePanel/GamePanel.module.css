@@ -253,10 +253,41 @@
   line-height: 1;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 940px) {
   .gamePanel {
-    width: min(100%, 490px);
-    padding: 16px 18px;
+    width: min(100%, 444px);
+    padding: 14px 16px;
+  }
+
+  .headerRow {
+    margin-bottom: 12px;
+  }
+
+  .toolsRow {
+    margin-bottom: 14px;
+  }
+
+  .numpadGrid {
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 2px;
+  }
+
+  .numBtn {
+    height: 48px;
+    font-size: 24px;
+  }
+
+  .numCheck {
+    top: 3px;
+    right: 3px;
+    width: 13px;
+    height: 13px;
+  }
+
+  .numCheck svg {
+    width: 9px;
+    height: 9px;
   }
 }
 
@@ -266,21 +297,12 @@
     padding: 14px 12px;
   }
 
-  .headerRow {
-    margin-bottom: 14px;
-  }
-
-  .toolsRow {
-    margin-bottom: 16px;
-  }
-
   .toolBtn {
     width: 44px;
     height: 44px;
   }
 
   .numpadGrid {
-    grid-template-columns: repeat(9, minmax(0, 1fr));
     gap: 5px;
     margin-bottom: 4px;
   }

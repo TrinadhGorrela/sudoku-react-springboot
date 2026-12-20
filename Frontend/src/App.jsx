@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Navigate,
   Route,
@@ -19,7 +19,12 @@ import StatsPage from "./components/Stats/StatsPage";
 import ConfirmNewGameModal from "./components/ConfirmModal/ConfirmNewGameModal";
 import HowToPlay from "./components/HowToPlay/HowToPlay";
 import Footer from "./components/Footer/Footer";
+import {
+  ServerConnectionCard,
+  ServerWakeOverlay,
+} from "./components/ServerStatus/ServerStatusCard";
 import { gameAPI } from "./services/api";
+import { DEFAULT_DIFFICULTIES } from "./constants/gameConstants";
 import {
   clearUserSession,
   loadUserSession,
@@ -33,14 +38,20 @@ function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const [user, setUser] = useState(() => loadUserSession());
-  const [difficulties, setDifficulties] = useState([]);
+  const [difficulties, setDifficulties] = useState(DEFAULT_DIFFICULTIES);
   const [dismissedGameId, setDismissedGameId] = useState(null);
   const [pendingDifficulty, setPendingDifficulty] = useState(null);
+  const difficultiesSyncedRef = useRef(false);
 
-  useEffect(() => {
+  const loadDifficulties = useCallback(() => {
     gameAPI
       .getDifficulties()
-      .then(setDifficulties)
+      .then((list) => {
+        if (Array.isArray(list) && list.length > 0) {
+          difficultiesSyncedRef.current = true;
+          setDifficulties(list);
+        }
+      })
       .catch((error) => console.error("Failed to load difficulties:", error));
   }, []);
 
@@ -78,7 +89,6 @@ function App() {
     puzzle,
     loading,
     loadingMessage,
-    error,
     gameId,
     outcome,
     newBestTime,
@@ -89,6 +99,9 @@ function App() {
     completedNumbers,
     toast,
     dismissToast,
+    networkAlert,
+    retryNetworkAlert,
+    dismissNetworkAlert,
     hintInfo,
     highlightedCell,
     setSelected,
@@ -182,8 +195,6 @@ function App() {
     };
   }, [loading]);
 
-  const showLoading = loading && (board.length === 0 || loadingVisible);
-
   const startNewGame = useCallback(() => {
     setDismissedGameId(null);
     handleNewGame();
@@ -238,22 +249,44 @@ function App() {
     setDismissedGameId(gameId);
   }, [gameId]);
 
+  useEffect(() => {
+    if (board.length > 0 && !difficultiesSyncedRef.current) {
+      loadDifficulties();
+    }
+  }, [board.length, loadDifficulties]);
+
+  const showConnectionCard = board.length === 0;
+  const showBoardLoadingOverlay = loading && board.length > 0 && loadingVisible;
+
   const gamePage = (
     <div className="app-container">
-      {showLoading && (
-        <div className="loading-container" role="status" aria-live="polite">
-          <div className="loading-spinner-wrapper">
-            <div className="loading-spinner" aria-hidden="true"></div>
-            <span className="loading-label">
-              {loadingMessage || "Loading game..."}
-            </span>
-          </div>
+      {showBoardLoadingOverlay && (
+        <ServerWakeOverlay loadingMessage={loadingMessage} />
+      )}
+
+      {networkAlert && (
+        <div className="game-toast game-toast-recovery" role="status" aria-live="polite">
+          <span>{networkAlert.message}</span>
+          <button
+            type="button"
+            className="game-toast-retry"
+            onClick={retryNetworkAlert}
+            disabled={networkAlert.retrying}
+          >
+            {networkAlert.retrying ? "Retrying..." : "Retry"}
+          </button>
+          <button
+            type="button"
+            className="game-toast-close"
+            onClick={dismissNetworkAlert}
+            aria-label="Dismiss connection notice"
+          >
+            ×
+          </button>
         </div>
       )}
 
-      {error && <div className="error">{error}</div>}
-
-      {toast && (
+      {toast && !networkAlert && (
         <div className="game-toast" role="status" aria-live="polite">
           <span>{toast.message}</span>
           <button
@@ -478,46 +511,52 @@ function App() {
       />
 
       <main className="main">
-        <div>
-          <Grid
-            board={board}
-            puzzle={puzzle}
-            notes={notes}
-            selected={selected}
-            setSelected={setSelected}
-            handleInput={handleInput}
-            isError={isError}
-            onTimerToggle={handleTimerToggle}
-            isTimerRunning={isTimerRunning}
-            isCompleted={isCompleted}
-            highlightedCell={highlightedCell}
-            hintInfo={hintInfo}
-          />
-        </div>
-        <div style={{ position: "relative" }}>
-          <GamePanel
-            mistakes={mistakes}
-            time={time}
-            isTimerRunning={isTimerRunning}
-            selected={selected}
-            handleInput={handleInput}
-            onTimerToggle={handleTimerToggle}
-            onUndo={handleUndo}
-            onPencil={toggleNoteMode}
-            isNoteMode={isNoteMode}
-            onHintRequest={handleHintRequest}
-            hintsUsed={hintsUsed}
-            maxHints={maxHints}
-            completedNumbers={completedNumbers}
-            isCompleted={isCompleted}
-          />
-          <HintModal
-            show={!!hintInfo}
-            hintInfo={hintInfo}
-            onHintAccept={handleHintAccept}
-            onHintDismiss={handleHintDismiss}
-          />
-        </div>
+        {showConnectionCard ? (
+          <ServerConnectionCard />
+        ) : (
+          <>
+            <div>
+              <Grid
+                board={board}
+                puzzle={puzzle}
+                notes={notes}
+                selected={selected}
+                setSelected={setSelected}
+                handleInput={handleInput}
+                isError={isError}
+                onTimerToggle={handleTimerToggle}
+                isTimerRunning={isTimerRunning}
+                isCompleted={isCompleted}
+                highlightedCell={highlightedCell}
+                hintInfo={hintInfo}
+              />
+            </div>
+            <div className="panel-wrapper">
+              <GamePanel
+                mistakes={mistakes}
+                time={time}
+                isTimerRunning={isTimerRunning}
+                selected={selected}
+                handleInput={handleInput}
+                onTimerToggle={handleTimerToggle}
+                onUndo={handleUndo}
+                onPencil={toggleNoteMode}
+                isNoteMode={isNoteMode}
+                onHintRequest={handleHintRequest}
+                hintsUsed={hintsUsed}
+                maxHints={maxHints}
+                completedNumbers={completedNumbers}
+                isCompleted={isCompleted}
+              />
+              <HintModal
+                show={!!hintInfo}
+                hintInfo={hintInfo}
+                onHintAccept={handleHintAccept}
+                onHintDismiss={handleHintDismiss}
+              />
+            </div>
+          </>
+        )}
       </main>
       <HowToPlay />
       <Footer />

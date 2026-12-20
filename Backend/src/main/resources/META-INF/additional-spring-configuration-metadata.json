@@ -10,7 +10,7 @@
       "name": "sudoku.cache.pool-size",
       "type": "java.lang.Integer",
       "description": "Number of pre-generated puzzles buffered per difficulty level.",
-      "defaultValue": 2
+      "defaultValue": 1
     },
     {
       "name": "sudoku.cache.warmup-enabled",

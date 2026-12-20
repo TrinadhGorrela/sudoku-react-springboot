@@ -86,3 +86,20 @@
 .confirmBtn:active {
   transform: translateY(1px);
 }
+
+@media (max-width: 520px) {
+  .confirmModal :global(.modal-dialog) {
+    max-width: calc(100vw - 24px);
+    margin: 12px auto;
+  }
+
+  .body {
+    padding: 22px 18px 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .actions {
+    grid-template-columns: 1fr;
+  }
+}

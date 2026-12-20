@@ -16,7 +16,9 @@ import useGameActions from "./useGameActions";
 
 const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   const [selected, setSelected] = useState([0, 0]);
-  const [difficulty, setDifficulty] = useState(initialDifficulty);
+  const [difficulty, setDifficulty] = useState(
+    () => loadGameIdentity().difficulty || initialDifficulty,
+  );
   const [mistakes, setMistakes] = useState(0);
   const [time, setTime] = useState(0);
   const [isTimerRunning, setIsTimerRunning] = useState(false);
@@ -25,7 +27,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   const [puzzle, setPuzzle] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMessage, setLoadingMessage] = useState("Loading game...");
-  const [error, setError] = useState(null);
   const [wrongCells, setWrongCells] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
   const [outcome, setOutcome] = useState("IN_PROGRESS");
@@ -37,8 +38,14 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   const [hintsUsed, setHintsUsed] = useState(0);
   const [isProcessing, setIsProcessing] = useState(false);
   const [toast, setToast] = useState(null);
+  const [networkAlert, setNetworkAlert] = useState(null);
 
   const toastTimerRef = useRef(null);
+  const retryActionRef = useRef(null);
+  const wakeRetryTimerRef = useRef(null);
+  const isMountedRef = useRef(true);
+  const loadGameRef = useRef(null);
+  const loadExistingGameRef = useRef(null);
 
   const showToast = useCallback((message) => {
     if (!message) return;
@@ -60,107 +67,151 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     setToast(null);
   }, []);
 
+  const showNetworkAlert = useCallback((message, retryFn) => {
+    retryActionRef.current = typeof retryFn === "function" ? retryFn : null;
+    setNetworkAlert({
+      id: Date.now(),
+      message: message || "Connection lost — your board is safe",
+      retrying: false,
+    });
+  }, []);
+
+  const clearNetworkAlert = useCallback(() => {
+    retryActionRef.current = null;
+    setNetworkAlert(null);
+  }, []);
+
   useEffect(() => {
+    isMountedRef.current = true;
     return () => {
+      isMountedRef.current = false;
       if (toastTimerRef.current) {
         clearTimeout(toastTimerRef.current);
+      }
+      if (wakeRetryTimerRef.current) {
+        clearTimeout(wakeRetryTimerRef.current);
       }
     };
   }, []);
 
   const stateRef = useRef({});
-  stateRef.current = {
-    userId,
-    gameId,
-    board,
-    puzzle,
-    difficulty,
-    mistakes,
-    time,
-    isTimerRunning,
-    wrongCells,
-    isCompleted,
-    outcome,
-    isNoteMode,
-    notes,
-    hintInfo,
-    highlightedCell,
-    hintsUsed,
-    isProcessing,
-    loading,
-  };
+  useEffect(() => {
+    stateRef.current = {
+      userId,
+      gameId,
+      board,
+      puzzle,
+      difficulty,
+      mistakes,
+      time,
+      isTimerRunning,
+      wrongCells,
+      isCompleted,
+      outcome,
+      isNoteMode,
+      notes,
+      hintInfo,
+      highlightedCell,
+      hintsUsed,
+      isProcessing,
+      loading,
+    };
+  });
 
-  const applyServerSummary = useCallback((data) => {
-    setMistakes(data.mistakes ?? stateRef.current.mistakes);
-    setTime(data.timeSeconds ?? stateRef.current.time);
-    setIsTimerRunning(data.timerRunning ?? stateRef.current.isTimerRunning);
-    setHintsUsed(data.hintsUsed ?? stateRef.current.hintsUsed);
-  }, []);
+  const applyServerSummary = useCallback(
+    (data) => {
+      clearNetworkAlert();
+      setMistakes(data.mistakes ?? stateRef.current.mistakes);
+      setTime(data.timeSeconds ?? stateRef.current.time);
+      setIsTimerRunning(data.timerRunning ?? stateRef.current.isTimerRunning);
+      setHintsUsed(data.hintsUsed ?? stateRef.current.hintsUsed);
+    },
+    [clearNetworkAlert],
+  );
 
-  const syncFromGameResponse = useCallback((gameData, extra = {}) => {
-    const completed = !!gameData.completed;
-    const resolvedOutcome =
-      gameData.outcome ||
-      (gameData.mistakes >= MAX_MISTAKES
-        ? "LOST"
-        : completed
-          ? "WON"
-          : "IN_PROGRESS");
-    const currentHint =
-      extra.hintInfo !== undefined
-        ? extra.hintInfo
-        : completed
-          ? null
-          : gameData.hint || null;
-    setGameId(gameData.gameId || stateRef.current.gameId);
-    setBoard(gameData.currentBoard);
-    setPuzzle(gameData.puzzle || stateRef.current.puzzle);
-    setMistakes(gameData.mistakes || 0);
-    setWrongCells(gameData.wrongCells || []);
-    setIsCompleted(completed);
-    setOutcome(resolvedOutcome);
-    setNewBestTime(!!gameData.newBestTime);
-    setTime(gameData.timeSeconds ?? stateRef.current.time);
-    // Lost/won games must not be paused-hidden by the timer overlay.
-    setIsTimerRunning(
-      resolvedOutcome === "IN_PROGRESS"
-        ? (gameData.timerRunning ?? stateRef.current.isTimerRunning)
-        : false,
-    );
-    setHintsUsed(gameData.hintsUsed ?? stateRef.current.hintsUsed);
-    setNotes(gameData.notes || stateRef.current.notes);
-    setHintInfo(currentHint);
-    setHighlightedCell(
-      currentHint ? `${currentHint.row}-${currentHint.col}` : null,
-    );
-    if (resolvedOutcome !== "IN_PROGRESS") {
-      clearGameIdentity();
-    }
-  }, []);
+  const syncFromGameResponse = useCallback(
+    (gameData, extra = {}) => {
+      clearNetworkAlert();
+      const completed = !!gameData.completed;
+      const resolvedOutcome =
+        gameData.outcome ||
+        (gameData.mistakes >= MAX_MISTAKES
+          ? "LOST"
+          : completed
+            ? "WON"
+            : "IN_PROGRESS");
+      const currentHint =
+        extra.hintInfo !== undefined
+          ? extra.hintInfo
+          : completed
+            ? null
+            : gameData.hint || null;
+      setGameId(gameData.gameId || stateRef.current.gameId);
+      setBoard(gameData.currentBoard);
+      setPuzzle(gameData.puzzle || stateRef.current.puzzle);
+      setMistakes(gameData.mistakes || 0);
+      setWrongCells(gameData.wrongCells || []);
+      setIsCompleted(completed);
+      setOutcome(resolvedOutcome);
+      setNewBestTime(!!gameData.newBestTime);
+      setTime(gameData.timeSeconds ?? stateRef.current.time);
+      // Lost/won games must not be paused-hidden by the timer overlay.
+      setIsTimerRunning(
+        resolvedOutcome === "IN_PROGRESS"
+          ? (gameData.timerRunning ?? stateRef.current.isTimerRunning)
+          : false,
+      );
+      setHintsUsed(gameData.hintsUsed ?? stateRef.current.hintsUsed);
+      setNotes(gameData.notes || stateRef.current.notes);
+      setHintInfo(currentHint);
+      setHighlightedCell(
+        currentHint ? `${currentHint.row}-${currentHint.col}` : null,
+      );
+      if (resolvedOutcome !== "IN_PROGRESS") {
+        clearGameIdentity();
+      }
+    },
+    [clearNetworkAlert],
+  );
 
   const loadGame = useCallback(
     async (targetDifficulty = "MEDIUM") => {
+      if (wakeRetryTimerRef.current) {
+        clearTimeout(wakeRetryTimerRef.current);
+        wakeRetryTimerRef.current = null;
+      }
       setLoading(true);
       setLoadingMessage("Starting new game...");
-      setError(null);
       try {
         const gameData = await gameAPI.startGame(
           targetDifficulty,
           stateRef.current.userId,
         );
+        if (!isMountedRef.current) return;
         setSelected([0, 0]);
         setIsNoteMode(false);
         setDifficulty(targetDifficulty);
         saveGameIdentity(gameData.gameId, targetDifficulty);
         syncFromGameResponse(gameData);
-      } catch (err) {
-        setError("Failed to load game. Check if backend is running.");
-        console.error("Error loading game:", err);
-      } finally {
         setLoading(false);
+      } catch (err) {
+        console.error("Error loading game:", err);
+        if (!isMountedRef.current) return;
+        if (stateRef.current.board.length > 0) {
+          setLoading(false);
+          showNetworkAlert("Could not start new game — your board is safe", () =>
+            loadGameRef.current?.(targetDifficulty),
+          );
+        } else {
+          wakeRetryTimerRef.current = setTimeout(() => {
+            if (isMountedRef.current) {
+              loadGameRef.current?.(targetDifficulty);
+            }
+          }, 3000);
+        }
       }
     },
-    [syncFromGameResponse],
+    [showNetworkAlert, syncFromGameResponse],
   );
 
   const { handleTimerToggle, pauseTimerIfRunning, resumeTimerIfPaused } =
@@ -187,26 +238,71 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     loadGame,
     resumeTimerIfPaused,
     showToast,
+    showNetworkAlert,
+    clearNetworkAlert,
   });
 
   const loadExistingGame = useCallback(
     async (savedGameId, savedDifficulty) => {
+      if (wakeRetryTimerRef.current) {
+        clearTimeout(wakeRetryTimerRef.current);
+        wakeRetryTimerRef.current = null;
+      }
+      setLoading(true);
       setLoadingMessage("Loading game...");
       try {
         const gameData = await gameAPI.getGame(savedGameId);
+        if (!isMountedRef.current) return;
         setDifficulty(savedDifficulty);
         setSelected([0, 0]);
         saveGameIdentity(savedGameId, savedDifficulty);
         syncFromGameResponse(gameData);
         setLoading(false);
-      } catch (error) {
-        console.error("Failed to load existing game:", error);
+      } catch (err) {
+        console.error("Failed to load existing game:", err);
+        if (!isMountedRef.current) return;
+        const msg = err?.message?.toLowerCase() || "";
+        if (!msg.includes("game not found")) {
+          wakeRetryTimerRef.current = setTimeout(() => {
+            if (isMountedRef.current) {
+              loadExistingGameRef.current?.(savedGameId, savedDifficulty);
+            }
+          }, 3000);
+          return;
+        }
         clearGameIdentity();
         loadGame(savedDifficulty || "MEDIUM");
       }
     },
     [loadGame, syncFromGameResponse],
   );
+
+  useEffect(() => {
+    loadGameRef.current = loadGame;
+    loadExistingGameRef.current = loadExistingGame;
+  }, [loadGame, loadExistingGame]);
+
+  const retryNetworkAlert = useCallback(async () => {
+    setNetworkAlert((prev) => (prev ? { ...prev, retrying: true } : prev));
+    const retryFn = retryActionRef.current;
+    if (retryFn) {
+      await retryFn();
+      setNetworkAlert((prev) => (prev ? { ...prev, retrying: false } : prev));
+      return;
+    }
+    const currentGameId = stateRef.current.gameId;
+    if (!currentGameId) {
+      clearNetworkAlert();
+      return;
+    }
+    try {
+      const gameData = await gameAPI.getGame(currentGameId);
+      syncFromGameResponse(gameData);
+    } catch (err) {
+      console.error("Reconnect failed:", err);
+      setNetworkAlert((prev) => (prev ? { ...prev, retrying: false } : prev));
+    }
+  }, [clearNetworkAlert, syncFromGameResponse]);
 
   const isError = useCallback(
     (row, col) => wrongCells.includes(`${row}-${col}`),
@@ -243,14 +339,16 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   }, [board, wrongCells]);
 
   useEffect(() => {
-    const identity = loadGameIdentity();
-    if (identity.gameId) {
-      setDifficulty(identity.difficulty);
-      loadExistingGame(identity.gameId, identity.difficulty);
-    } else {
-      loadGame("MEDIUM");
-    }
-  }, [loadExistingGame, loadGame]);
+    const initTimer = setTimeout(() => {
+      const identity = loadGameIdentity();
+      if (identity.gameId) {
+        loadExistingGameRef.current?.(identity.gameId, identity.difficulty);
+      } else {
+        loadGameRef.current?.("MEDIUM");
+      }
+    }, 0);
+    return () => clearTimeout(initTimer);
+  }, []);
 
   return {
     selected,
@@ -264,7 +362,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     puzzle,
     loading,
     loadingMessage,
-    error,
     isCompleted,
     outcome,
     newBestTime,
@@ -278,6 +375,9 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     toast,
     showToast,
     dismissToast,
+    networkAlert,
+    retryNetworkAlert,
+    dismissNetworkAlert: clearNetworkAlert,
     loadGame,
     ...actions,
     handleTimerToggle,

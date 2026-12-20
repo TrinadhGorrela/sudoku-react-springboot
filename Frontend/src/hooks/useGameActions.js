@@ -15,6 +15,8 @@ export default function useGameActions({
   loadGame,
   resumeTimerIfPaused,
   showToast,
+  showNetworkAlert,
+  clearNetworkAlert,
 }) {
   const notesQueueRef = useRef(Promise.resolve());
   const moveLockRef = useRef(false);
@@ -27,9 +29,17 @@ export default function useGameActions({
       notesQueueRef.current = notesQueueRef.current
         .catch(() => {})
         .then(() => gameAPI.updateNotes(currentGameId, newNotes))
-        .catch((error) => console.error("Notes sync failed:", error));
+        .then(() => {
+          clearNetworkAlert?.();
+        })
+        .catch((error) => {
+          console.error("Notes sync failed:", error);
+          showNetworkAlert?.("Connection hiccup — your notes are safe", () =>
+            syncNotes(newNotes),
+          );
+        });
     },
-    [stateRef],
+    [clearNetworkAlert, showNetworkAlert, stateRef],
   );
 
   const updateNotes = useCallback(
@@ -71,13 +81,16 @@ export default function useGameActions({
           syncFromGameResponse(gameData);
         } catch (fetchError) {
           console.error("Failed to fetch game state:", fetchError);
+          showNetworkAlert?.("Connection lost — your board is safe", () =>
+            submitMove(rIdx, cIdx, value),
+          );
         }
       } finally {
         moveLockRef.current = false;
         setIsProcessing(false);
       }
     },
-    [setIsProcessing, stateRef, syncFromGameResponse],
+    [setIsProcessing, showNetworkAlert, stateRef, syncFromGameResponse],
   );
 
   const handleInput = useCallback(
@@ -100,7 +113,7 @@ export default function useGameActions({
       }
 
       const currentValue = state.board[rIdx]?.[cIdx] ?? null;
-      // Plan 4: same number again toggles erase; erase-then-reenter counts as a new placement.
+      // Same number again toggles erase; erase-then-reenter counts as a new placement.
       const valueToSend =
         value !== null && currentValue === value ? null : value;
       if (valueToSend === null && currentValue === null) return;
@@ -147,6 +160,9 @@ export default function useGameActions({
         showToast("Nothing to undo yet.");
       } else {
         console.error("Undo failed:", error);
+        showNetworkAlert?.("Connection lost — your board is safe", () =>
+          handleUndo(),
+        );
       }
     } finally {
       moveLockRef.current = false;
@@ -155,6 +171,7 @@ export default function useGameActions({
   }, [
     resumeTimerIfPaused,
     setIsProcessing,
+    showNetworkAlert,
     showToast,
     stateRef,
     syncFromGameResponse,
@@ -178,6 +195,7 @@ export default function useGameActions({
     setIsProcessing(true);
     try {
       const hintData = await gameAPI.getHint(state.gameId);
+      clearNetworkAlert?.();
       if (
         hintData &&
         hintData.row !== undefined &&
@@ -197,17 +215,26 @@ export default function useGameActions({
       }
     } catch (error) {
       console.error("Hint failed:", error);
-      showToast(error.message || "No hints available for this puzzle.");
+      const msg = error.message || "";
+      if (msg.toLowerCase().includes("unable to reach")) {
+        showNetworkAlert?.("Connection lost — your board is safe", () =>
+          handleHintRequest(),
+        );
+      } else {
+        showToast(msg || "No hints available for this puzzle.");
+      }
     } finally {
       moveLockRef.current = false;
       setIsProcessing(false);
     }
   }, [
+    clearNetworkAlert,
     resumeTimerIfPaused,
     setHighlightedCell,
     setHintInfo,
     setHintsUsed,
     setIsProcessing,
+    showNetworkAlert,
     showToast,
     stateRef,
   ]);
@@ -230,11 +257,21 @@ export default function useGameActions({
       syncFromGameResponse(gameData);
     } catch (error) {
       console.error("Hint placement failed:", error);
+      showNetworkAlert?.("Connection lost — your board is safe", () =>
+        handleHintAccept(),
+      );
     } finally {
       moveLockRef.current = false;
       setIsProcessing(false);
     }
-  }, [setIsProcessing, setNotes, stateRef, syncFromGameResponse, syncNotes]);
+  }, [
+    setIsProcessing,
+    setNotes,
+    showNetworkAlert,
+    stateRef,
+    syncFromGameResponse,
+    syncNotes,
+  ]);
 
   const handleHintDismiss = useCallback(async () => {
     const currentGameId = stateRef.current.gameId;

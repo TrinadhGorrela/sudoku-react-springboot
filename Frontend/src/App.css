@@ -33,15 +33,8 @@
   padding: 12px 20px 36px;
 }
 
-.error {
-  margin: 10px 20px 0;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: #fbeaec;
-  color: #d9535f;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: center;
+.panel-wrapper {
+  position: relative;
 }
 
 .heading {
@@ -239,49 +232,6 @@
   }
 }
 
-.loading-container {
-  position: fixed;
-  inset: 0;
-  background: rgba(240, 244, 248, 0.85);
-  backdrop-filter: blur(4px);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.loading-spinner-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 15px;
-}
-
-.loading-spinner {
-  width: 45px;
-  height: 45px;
-  border: 4px solid rgba(50, 90, 175, 0.15);
-  border-left-color: #325aaf;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-.loading-label {
-  font-size: 0.95rem;
-  font-weight: 600;
-  color: #325aaf;
-  letter-spacing: 0.04em;
-}
-
-@keyframes spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
 .game-toast {
   position: fixed;
   bottom: 24px;
@@ -300,6 +250,32 @@
   font-weight: 600;
   box-shadow: 0 10px 28px rgba(52, 72, 97, 0.25);
   animation: toastSlideUp 0.2s ease;
+}
+
+.game-toast-recovery {
+  padding-right: 12px;
+}
+
+.game-toast-retry {
+  border: none;
+  border-radius: 999px;
+  background: #4f7ee8;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 5px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.game-toast-retry:hover:not(:disabled) {
+  background: #3b6ad6;
+}
+
+.game-toast-retry:disabled {
+  opacity: 0.7;
+  cursor: wait;
 }
 
 .game-toast-close {
@@ -327,18 +303,28 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 940px) {
   .main {
     flex-direction: column;
     gap: 16px;
     padding: 8px 12px 28px;
     width: 100%;
   }
+
+  .panel-wrapper {
+    width: 100%;
+    display: flex;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 600px) {
   .header {
     padding: 10px 14px 0;
+  }
+
+  .header-top {
+    padding-inline: 52px;
   }
 
   .heading {
@@ -355,5 +341,11 @@
     font-size: 0.85rem;
     padding: 9px 14px;
     bottom: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .heading {
+    font-size: 1.55rem;
   }
 }

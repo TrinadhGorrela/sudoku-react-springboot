@@ -34,10 +34,6 @@ public class PuzzleGenerator {
             }
         }
 
-        if (cellsRemoved < targetCellsToRemove) {
-            puzzle = attemptAdditionalRemovals(puzzle, targetCellsToRemove - cellsRemoved);
-        }
-
         return puzzle;
     }
 
@@ -93,39 +89,6 @@ public class PuzzleGenerator {
         }
 
         return solutionCount;
-    }
-
-    private static int[][] attemptAdditionalRemovals(int[][] puzzle, int remainingToRemove) {
-        if (remainingToRemove <= 0) {
-            return puzzle;
-        }
-
-        List<int[]> positions = getAllPositionsRandomized();
-        int cellsRemoved = 0;
-        int[][] currentPuzzle = BoardUtils.copyBoard(puzzle);
-
-        for (int[] pos : positions) {
-            if (cellsRemoved >= remainingToRemove) {
-                break;
-            }
-            int row = pos[0];
-            int col = pos[1];
-
-            if (currentPuzzle[row][col] == 0) {
-                continue;
-            }
-
-            int originalValue = currentPuzzle[row][col];
-            currentPuzzle[row][col] = 0;
-
-            if (hasUniqueSolution(currentPuzzle)) {
-                cellsRemoved++;
-            } else {
-                currentPuzzle[row][col] = originalValue;
-            }
-        }
-
-        return currentPuzzle;
     }
 
 }

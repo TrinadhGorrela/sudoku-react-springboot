@@ -213,7 +213,7 @@ Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localho
 | `Backend/.env` | `DB_PASSWORD` | Database password | empty |
 | `Backend/.env` | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins | localhost origins |
 | `Backend/.env` | `DDL_AUTO` | Hibernate schema mode (`validate` / `update`) | `validate` |
-| `Backend/.env` | `SUDOKU_CACHE_POOL_SIZE` | Pre-generated puzzle pool size per difficulty | `2` |
+| `Backend/.env` | `SUDOKU_CACHE_POOL_SIZE` | Pre-generated puzzle pool size per difficulty | `1` |
 | `Backend/.env` | `SHOW_SQL` | Log SQL statements | `false` |
 | `Frontend/.env` | `VITE_API_BASE_URL` | Backend base URL for split deployments | empty (same-origin `/api`) |
 

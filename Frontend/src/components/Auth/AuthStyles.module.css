@@ -180,3 +180,18 @@
   color: #325aaf;
   font-weight: 600;
 }
+
+@media (max-width: 480px) {
+  .authContainer {
+    padding: 14px;
+  }
+
+  .authCard {
+    padding: 28px 20px;
+    border-radius: 14px;
+  }
+
+  .title {
+    font-size: 1.7rem;
+  }
+}
