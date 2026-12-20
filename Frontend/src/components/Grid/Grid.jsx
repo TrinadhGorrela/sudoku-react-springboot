@@ -66,6 +66,10 @@ const MemoizedGridCell = React.memo(
             onFocus={() => onSelectCell(rIdx, cIdx)}
             onClick={() => onSelectCell(rIdx, cIdx)}
             onKeyDown={(e) => {
+              if ((e.ctrlKey || e.metaKey) && ["c", "x", "a"].includes(e.key.toLowerCase())) {
+                e.preventDefault();
+                return;
+              }
               if (e.key >= "1" && e.key <= String(GRID_SIZE)) {
                 e.preventDefault();
                 onInputCell(rIdx, cIdx, parseInt(e.key));
@@ -156,7 +160,13 @@ const Grid = React.memo(
           [styles.paused]: showPauseOverlay,
         })}
       >
-        <div className={styles.boardFrame}>
+        <div
+          className={styles.boardFrame}
+          onCopy={(e) => e.preventDefault()}
+          onCut={(e) => e.preventDefault()}
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+        >
           {isSwitching && (
             <div
               className={styles.topProgress}
