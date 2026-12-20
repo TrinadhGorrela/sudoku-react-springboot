@@ -30,8 +30,19 @@ A full-stack Sudoku web application featuring server-authoritative gameplay, gue
 
 ---
 
+## Live Demo
+
+- **Frontend (Vercel):** [https://sudoku-one-steel.vercel.app/](https://sudoku-one-steel.vercel.app/)
+- **Backend API (Render):** [https://sudoku-react-springboot.onrender.com](https://sudoku-react-springboot.onrender.com)
+
+> [!NOTE]
+> The backend is hosted on Render's free tier and spins down after inactivity (the first request may take 30–60s to wake up).
+
+---
+
 ## Table of Contents
 
+- [Live Demo](#live-demo)
 - [Engineering Highlights](#engineering-highlights)
 - [Features](#features)
 - [Tech Stack](#tech-stack)
@@ -111,7 +122,8 @@ Sudoku/
 │   │   ├── constants/gameConstants.js
 │   │   ├── App.jsx
 │   │   └── main.jsx
-│   ├── vercel.json                   # Vercel SPA rewrite rule
+│   ├── .env.production               # Production backend API URL for Vite builds
+│   ├── vercel.json                   # Vercel SPA rewrite & security headers
 │   └── vite.config.js
 ├── Backend/
 │   ├── src/main/java/com/sudoku/
