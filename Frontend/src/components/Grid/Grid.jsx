@@ -7,6 +7,7 @@ const DIGITS = Array.from({ length: GRID_SIZE }, (_, i) => i + 1);
 const EMPTY_NOTES = [];
 const DIGIT_REGEX = new RegExp(`^[1-${GRID_SIZE}]$`);
 const boxStride = GRID_SIZE / 3;
+const SKELETON_INDICES = Array.from({ length: GRID_SIZE }, (_, i) => i);
 
 const MemoizedGridCell = React.memo(
   ({
@@ -45,12 +46,14 @@ const MemoizedGridCell = React.memo(
 
           <input
             id={`cell-${rIdx}-${cIdx}`}
+            style={isPrefilled ? { "--r": rIdx, "--c": cIdx } : undefined}
             className={classNames(styles.input, {
               [styles.selectedCell]: isSelected,
               [styles.sameValue]: isSameValue,
               [styles.relatedCell]: isRelated,
               [styles.userValue]: !isPrefilled && !hasError && cell !== null,
               [styles.prefilled]: isPrefilled,
+              [styles.clueReveal]: isPrefilled,
               [styles.error]: hasError,
               [styles.empty]: cell === null,
               [styles.hasValue]: cell !== null,
@@ -98,6 +101,7 @@ const MemoizedGridCell = React.memo(
 
 const Grid = React.memo(
   ({
+    gameId = null,
     board,
     puzzle,
     notes,
@@ -107,6 +111,7 @@ const Grid = React.memo(
     isError,
     isTimerRunning,
     isCompleted = false,
+    isLoading = false,
     onTimerToggle,
     highlightedCell,
     hintInfo,
@@ -141,7 +146,9 @@ const Grid = React.memo(
       return hintInfo && hintInfo.row === row && hintInfo.col === col;
     };
 
-    const showPauseOverlay = !isTimerRunning && !isCompleted;
+    const isSkeleton = !board || board.length === 0;
+    const isSwitching = !isSkeleton && isLoading;
+    const showPauseOverlay = !isSkeleton && !isTimerRunning && !isCompleted;
 
     return (
       <div
@@ -149,94 +156,136 @@ const Grid = React.memo(
           [styles.paused]: showPauseOverlay,
         })}
       >
-        <table className={styles.table}>
-          <tbody>
-            {board.map((row, rIdx) => (
-              <tr key={rIdx}>
-                {row.map((cell, cIdx) => {
-                  const isPrefilled = puzzle[rIdx][cIdx] != null;
-                  const isSelected = Boolean(
-                    !showPauseOverlay &&
-                    selected &&
-                    rIdx === selected[0] &&
-                    cIdx === selected[1],
-                  );
-                  const selectedValue = selected
-                    ? board[selected[0]]?.[selected[1]]
-                    : null;
-                  const isSameRow = selected && rIdx === selected[0];
-                  const isSameCol = selected && cIdx === selected[1];
-                  const isSameBox =
-                    selected &&
-                    Math.floor(rIdx / boxStride) ===
-                      Math.floor(selected[0] / boxStride) &&
-                    Math.floor(cIdx / boxStride) ===
-                      Math.floor(selected[1] / boxStride);
+        <div className={styles.boardFrame}>
+          {isSwitching && (
+            <div
+              className={styles.topProgress}
+              role="progressbar"
+              aria-label="Loading new puzzle"
+            >
+              <div className={styles.topProgressBar} />
+            </div>
+          )}
 
-                  const isRelated = Boolean(
-                    !showPauseOverlay &&
-                    (isSameRow || isSameCol || isSameBox) &&
-                    !isSelected,
-                  );
-                  const isSameValue = Boolean(
-                    !showPauseOverlay &&
-                    !isSelected &&
-                    selectedValue !== null &&
-                    selectedValue !== undefined &&
-                    cell === selectedValue,
-                  );
+          {isSkeleton ? (
+            <table
+              className={styles.table}
+              aria-label="Loading Sudoku board"
+              aria-busy="true"
+            >
+              <tbody>
+                {SKELETON_INDICES.map((rIdx) => (
+                  <tr key={rIdx}>
+                    {SKELETON_INDICES.map((cIdx) => (
+                      <td key={cIdx} className={styles.cell}>
+                        <div
+                          className={styles.skeletonCell}
+                          style={{ "--r": rIdx, "--c": cIdx }}
+                        />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <table
+              key={gameId || "active-board"}
+              className={classNames(styles.table, {
+                [styles.tableSwitching]: isSwitching,
+              })}
+            >
+              <tbody>
+                {board.map((row, rIdx) => (
+                  <tr key={rIdx}>
+                    {row.map((cell, cIdx) => {
+                      const isPrefilled = puzzle[rIdx][cIdx] != null;
+                      const isSelected = Boolean(
+                        !showPauseOverlay &&
+                        selected &&
+                        rIdx === selected[0] &&
+                        cIdx === selected[1],
+                      );
+                      const selectedValue = selected
+                        ? board[selected[0]]?.[selected[1]]
+                        : null;
+                      const isSameRow = selected && rIdx === selected[0];
+                      const isSameCol = selected && cIdx === selected[1];
+                      const isSameBox =
+                        selected &&
+                        Math.floor(rIdx / boxStride) ===
+                          Math.floor(selected[0] / boxStride) &&
+                        Math.floor(cIdx / boxStride) ===
+                          Math.floor(selected[1] / boxStride);
 
-                  const hasError = !showPauseOverlay && isError(rIdx, cIdx);
-                  const currentCellNotes = notes?.[rIdx]?.[cIdx] || EMPTY_NOTES;
+                      const isRelated = Boolean(
+                        !showPauseOverlay &&
+                        (isSameRow || isSameCol || isSameBox) &&
+                        !isSelected,
+                      );
+                      const isSameValue = Boolean(
+                        !showPauseOverlay &&
+                        !isSelected &&
+                        selectedValue !== null &&
+                        selectedValue !== undefined &&
+                        cell === selectedValue,
+                      );
 
-                  const isHighlightedCell = Boolean(
-                    !showPauseOverlay &&
-                    (isHintCell(rIdx, cIdx) || isHighlighted(rIdx, cIdx)),
-                  );
-                  const isHintHighlighted = Boolean(
-                    !showPauseOverlay && isHintCell(rIdx, cIdx),
-                  );
+                      const hasError = !showPauseOverlay && isError(rIdx, cIdx);
+                      const currentCellNotes =
+                        notes?.[rIdx]?.[cIdx] || EMPTY_NOTES;
 
-                  return (
-                    <MemoizedGridCell
-                      key={cIdx}
-                      rIdx={rIdx}
-                      cIdx={cIdx}
-                      cell={cell}
-                      isPrefilled={isPrefilled}
-                      isSelected={isSelected}
-                      isRelated={isRelated}
-                      isSameValue={isSameValue}
-                      hasError={hasError}
-                      cellNotes={currentCellNotes}
-                      isHighlightedCell={isHighlightedCell}
-                      isHintHighlighted={isHintHighlighted}
-                      onSelectCell={onSelectCell}
-                      onInputCell={onInputCell}
-                      onNavigateCell={onNavigateCell}
-                    />
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {showPauseOverlay && (
-          <div className={styles.overlay}>
-            <button onClick={onTimerToggle} className={styles.playButton}>
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="64"
-                height="64"
-                fill="#2a5298"
-                className="bi bi-play-circle-fill"
-                viewBox="0 0 16 16"
-              >
-                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM6.79 5.093A.5.5 0 0 0 6 5.5v5a.5.5 0 0 0 .79.407l3.5-2.5a.5.5 0 0 0 0-.814l-3.5-2.5z" />
-              </svg>
-            </button>
-          </div>
-        )}
+                      const isHighlightedCell = Boolean(
+                        !showPauseOverlay &&
+                        (isHintCell(rIdx, cIdx) || isHighlighted(rIdx, cIdx)),
+                      );
+                      const isHintHighlighted = Boolean(
+                        !showPauseOverlay && isHintCell(rIdx, cIdx),
+                      );
+
+                      return (
+                        <MemoizedGridCell
+                          key={cIdx}
+                          rIdx={rIdx}
+                          cIdx={cIdx}
+                          cell={cell}
+                          isPrefilled={isPrefilled}
+                          isSelected={isSelected}
+                          isRelated={isRelated}
+                          isSameValue={isSameValue}
+                          hasError={hasError}
+                          cellNotes={currentCellNotes}
+                          isHighlightedCell={isHighlightedCell}
+                          isHintHighlighted={isHintHighlighted}
+                          onSelectCell={onSelectCell}
+                          onInputCell={onInputCell}
+                          onNavigateCell={onNavigateCell}
+                        />
+                      );
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {showPauseOverlay && (
+            <div className={styles.overlay}>
+              <button onClick={onTimerToggle} className={styles.playButton}>
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  width="64"
+                  height="64"
+                  fill="#2a5298"
+                  className="bi bi-play-circle-fill"
+                  viewBox="0 0 16 16"
+                >
+                  <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zM6.79 5.093A.5.5 0 0 0 6 5.5v5a.5.5 0 0 0 .79.407l3.5-2.5a.5.5 0 0 0 0-.814l-3.5-2.5z" />
+                </svg>
+              </button>
+            </div>
+          )}
+        </div>
       </div>
     );
   },

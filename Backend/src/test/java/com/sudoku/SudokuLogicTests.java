@@ -16,6 +16,7 @@ import com.sudoku.util.BoardUtils;
 import com.sudoku.util.BoardValidator;
 import com.sudoku.util.CompletedBoardGenerator;
 import com.sudoku.util.PuzzleGenerator;
+import com.sudoku.util.PuzzleTransformer;
 import com.sudoku.util.SmartHintGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -195,6 +196,96 @@ class SudokuLogicTests {
         assertThrows(GameExceptions.HintNotAvailable.class, () -> gameService.getHint("g1"));
         assertEquals(3, state.getHintsUsed());
         assertNotNull(state.getHint());
+    }
+
+    @Test
+    void puzzleTransformerPreservesValidityAndUniqueness() {
+        int[][] solution = CompletedBoardGenerator.puzzle();
+        int[][] puzzle = PuzzleGenerator.generatePuzzle(solution, Difficulty.MEDIUM.getValue());
+        long originalBlanks = Arrays.stream(puzzle).flatMapToInt(Arrays::stream).filter(v -> v == 0).count();
+
+        PuzzleTransformer.TransformedPair transformed = PuzzleTransformer.transform(puzzle, solution);
+
+        long transformedBlanks = Arrays.stream(transformed.puzzle()).flatMapToInt(Arrays::stream)
+                .filter(v -> v == 0).count();
+        assertEquals(originalBlanks, transformedBlanks);
+        for (int r = 0; r < GameConstants.GRID_SIZE; r++) {
+            for (int c = 0; c < GameConstants.GRID_SIZE; c++) {
+                int solVal = transformed.solution()[r][c];
+                assertTrue(solVal >= 1 && solVal <= GameConstants.GRID_SIZE);
+                assertTrue(BoardValidator.isValid(transformed.solution(), r, c, solVal));
+                int pVal = transformed.puzzle()[r][c];
+                if (pVal != 0) {
+                    assertEquals(solVal, pVal);
+                }
+            }
+        }
+        assertTrue(PuzzleGenerator.hasUniqueSolution(transformed.puzzle()));
+    }
+
+    @Test
+    void puzzleBankLoadsAllDifficultiesAndProducesDistinctGames() {
+        PuzzleCache bank = new PuzzleCache();
+        for (Difficulty diff : Difficulty.values()) {
+            assertEquals(30, bank.getSeedCount(diff), "Expected 30 seeds for " + diff);
+            PuzzleCache.PuzzlePair pair = bank.get(diff);
+            assertNotNull(pair.getPuzzle());
+            assertNotNull(pair.getSolution());
+            for (int r = 0; r < GameConstants.GRID_SIZE; r++) {
+                for (int c = 0; c < GameConstants.GRID_SIZE; c++) {
+                    int solVal = pair.getSolution()[r][c];
+                    assertTrue(BoardValidator.isValid(pair.getSolution(), r, c, solVal));
+                    int pVal = pair.getPuzzle()[r][c];
+                    if (pVal != 0) {
+                        assertEquals(solVal, pVal);
+                    }
+                }
+            }
+        }
+
+        PuzzleCache.PuzzlePair first = bank.get(Difficulty.MEDIUM);
+        PuzzleCache.PuzzlePair second = bank.get(Difficulty.MEDIUM);
+        assertFalse(Arrays.deepEquals(first.getSolution(), second.getSolution()));
+    }
+
+    @Test
+    void activeGameCacheAvoidsRepeatedDeserialization() {
+        int[][] solution = CompletedBoardGenerator.puzzle();
+        int[][] puzzle = BoardUtils.copyBoard(solution);
+        puzzle[0][0] = 0;
+        GameState state = state(puzzle, BoardUtils.copyBoard(puzzle), solution);
+        Game game = new Game();
+        when(gameRepository.findByGameId("g1")).thenReturn(Optional.of(game));
+        when(gameMapper.toGameState(game)).thenReturn(state);
+
+        gameService.getGameState("g1");
+        gameService.getGameState("g1");
+        gameService.makeMove("g1", 0, 0, solution[0][0] == 9 ? 1 : solution[0][0] + 1);
+
+        verify(gameMapper, times(1)).toGameState(game);
+    }
+
+    @Test
+    void asyncPersistenceFlushesOnShutdownAndSavesSynchronouslyOnWin() {
+        int[][] solution = CompletedBoardGenerator.puzzle();
+        int[][] puzzle = BoardUtils.copyBoard(solution);
+        puzzle[0][0] = 0;
+        puzzle[0][1] = 0;
+        GameState state = state(puzzle, BoardUtils.copyBoard(puzzle), solution);
+        state.setUserId(null);
+        Game game = new Game();
+        when(gameRepository.findByGameId("g1")).thenReturn(Optional.of(game));
+        when(gameMapper.toGameState(game)).thenReturn(state);
+
+        gameService.enableAsyncPersistence();
+        gameService.makeMove("g1", 0, 0, solution[0][0]);
+        gameService.shutdown();
+        verify(gameRepository, atLeastOnce()).save(any(Game.class));
+
+        GameResponse winResult = new GameResponse(gameService.makeMove("g1", 0, 1, solution[0][1]));
+        assertTrue(winResult.isCompleted());
+        assertEquals("WON", winResult.getOutcome());
+        verify(gameRepository, times(2)).save(any(Game.class));
     }
 
     private void stubGame(GameState state) {

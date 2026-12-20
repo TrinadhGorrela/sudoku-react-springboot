@@ -1,7 +1,9 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { gameAPI } from "../services/api";
 import { removeRelatedNotes } from "../utils/sudokuHelpers";
 import { GRID_SIZE, MAX_HINTS } from "../constants/gameConstants";
+
+const NOTES_DEBOUNCE_MS = 500;
 
 export default function useGameActions({
   stateRef,
@@ -19,27 +21,94 @@ export default function useGameActions({
   clearNetworkAlert,
 }) {
   const notesQueueRef = useRef(Promise.resolve());
+  const notesDebounceTimerRef = useRef(null);
+  const pendingNotesRef = useRef(null);
+  const dispatchNotesRef = useRef(null);
   const moveLockRef = useRef(false);
 
-  const syncNotes = useCallback(
-    (newNotes) => {
-      const currentGameId = stateRef.current.gameId;
-      if (!currentGameId) return;
+  const clearPendingNotesTimer = useCallback(() => {
+    if (notesDebounceTimerRef.current) {
+      clearTimeout(notesDebounceTimerRef.current);
+      notesDebounceTimerRef.current = null;
+    }
+    pendingNotesRef.current = null;
+  }, []);
 
-      notesQueueRef.current = notesQueueRef.current
+  const dispatchNotes = useCallback(
+    (targetGameId, notesToSave) => {
+      if (!targetGameId) return Promise.resolve();
+      const request = notesQueueRef.current
         .catch(() => {})
-        .then(() => gameAPI.updateNotes(currentGameId, newNotes))
+        .then(() => gameAPI.updateNotes(targetGameId, notesToSave))
         .then(() => {
           clearNetworkAlert?.();
         })
         .catch((error) => {
           console.error("Notes sync failed:", error);
           showNetworkAlert?.("Connection hiccup — your notes are safe", () =>
-            syncNotes(newNotes),
+            dispatchNotesRef.current?.(targetGameId, notesToSave),
           );
         });
+      notesQueueRef.current = request;
+      return request;
     },
-    [clearNetworkAlert, showNetworkAlert, stateRef],
+    [clearNetworkAlert, showNetworkAlert],
+  );
+
+  useEffect(() => {
+    dispatchNotesRef.current = dispatchNotes;
+  }, [dispatchNotes]);
+
+  const flushPendingNotes = useCallback(async () => {
+    if (notesDebounceTimerRef.current) {
+      clearTimeout(notesDebounceTimerRef.current);
+      notesDebounceTimerRef.current = null;
+    }
+    const pending = pendingNotesRef.current;
+    pendingNotesRef.current = null;
+    if (pending && pending.gameId === stateRef.current.gameId) {
+      await dispatchNotes(pending.gameId, pending.notes);
+    }
+  }, [dispatchNotes, stateRef]);
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flushPendingNotes();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      if (notesDebounceTimerRef.current) {
+        clearTimeout(notesDebounceTimerRef.current);
+        notesDebounceTimerRef.current = null;
+      }
+    };
+  }, [flushPendingNotes]);
+
+  const syncNotes = useCallback(
+    (newNotes, { immediate = false } = {}) => {
+      const currentGameId = stateRef.current.gameId;
+      if (!currentGameId) return Promise.resolve();
+
+      clearPendingNotesTimer();
+      if (immediate) {
+        return dispatchNotes(currentGameId, newNotes);
+      }
+
+      pendingNotesRef.current = { gameId: currentGameId, notes: newNotes };
+      notesDebounceTimerRef.current = setTimeout(() => {
+        notesDebounceTimerRef.current = null;
+        const pending = pendingNotesRef.current;
+        pendingNotesRef.current = null;
+        if (pending && pending.gameId === stateRef.current.gameId) {
+          dispatchNotes(pending.gameId, pending.notes);
+        }
+      }, NOTES_DEBOUNCE_MS);
+      return Promise.resolve();
+    },
+    [clearPendingNotesTimer, dispatchNotes, stateRef],
   );
 
   const updateNotes = useCallback(
@@ -67,6 +136,7 @@ export default function useGameActions({
       moveLockRef.current = true;
       setIsProcessing(true);
       try {
+        await flushPendingNotes();
         const gameData = await gameAPI.makeMove(
           stateRef.current.gameId,
           rIdx,
@@ -90,7 +160,13 @@ export default function useGameActions({
         setIsProcessing(false);
       }
     },
-    [setIsProcessing, showNetworkAlert, stateRef, syncFromGameResponse],
+    [
+      flushPendingNotes,
+      setIsProcessing,
+      showNetworkAlert,
+      stateRef,
+      syncFromGameResponse,
+    ],
   );
 
   const handleInput = useCallback(
@@ -126,7 +202,7 @@ export default function useGameActions({
           valueToSend,
         );
         setNotes(newNotes);
-        syncNotes(newNotes);
+        await syncNotes(newNotes, { immediate: true });
       }
 
       await submitMove(rIdx, cIdx, valueToSend);
@@ -153,6 +229,7 @@ export default function useGameActions({
     moveLockRef.current = true;
     setIsProcessing(true);
     try {
+      await flushPendingNotes();
       const gameData = await gameAPI.undoMove(state.gameId);
       syncFromGameResponse(gameData);
     } catch (error) {
@@ -169,6 +246,7 @@ export default function useGameActions({
       setIsProcessing(false);
     }
   }, [
+    flushPendingNotes,
     resumeTimerIfPaused,
     setIsProcessing,
     showNetworkAlert,
@@ -194,6 +272,7 @@ export default function useGameActions({
     moveLockRef.current = true;
     setIsProcessing(true);
     try {
+      await flushPendingNotes();
       const hintData = await gameAPI.getHint(state.gameId);
       clearNetworkAlert?.();
       if (
@@ -229,6 +308,7 @@ export default function useGameActions({
     }
   }, [
     clearNetworkAlert,
+    flushPendingNotes,
     resumeTimerIfPaused,
     setHighlightedCell,
     setHintInfo,
@@ -250,9 +330,9 @@ export default function useGameActions({
     const newNotes = removeRelatedNotes(state.notes, row, col, value);
     newNotes[row][col] = [];
     setNotes(newNotes);
-    syncNotes(newNotes);
 
     try {
+      await syncNotes(newNotes, { immediate: true });
       const gameData = await gameAPI.makeMove(state.gameId, row, col, value);
       syncFromGameResponse(gameData);
     } catch (error) {
@@ -287,14 +367,16 @@ export default function useGameActions({
   }, [applyServerSummary, setHighlightedCell, setHintInfo, stateRef]);
 
   const handleNewGame = useCallback(() => {
+    clearPendingNotesTimer();
     loadGame(stateRef.current.difficulty);
-  }, [loadGame, stateRef]);
+  }, [clearPendingNotesTimer, loadGame, stateRef]);
 
   const handleDifficultyChange = useCallback(
     (newDifficulty) => {
+      clearPendingNotesTimer();
       loadGame(newDifficulty);
     },
-    [loadGame],
+    [clearPendingNotesTimer, loadGame],
   );
 
   return {

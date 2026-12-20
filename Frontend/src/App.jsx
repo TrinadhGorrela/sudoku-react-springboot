@@ -19,10 +19,6 @@ import StatsPage from "./components/Stats/StatsPage";
 import ConfirmNewGameModal from "./components/ConfirmModal/ConfirmNewGameModal";
 import HowToPlay from "./components/HowToPlay/HowToPlay";
 import Footer from "./components/Footer/Footer";
-import {
-  ServerConnectionCard,
-  ServerWakeOverlay,
-} from "./components/ServerStatus/ServerStatusCard";
 import { gameAPI } from "./services/api";
 import { DEFAULT_DIFFICULTIES } from "./constants/gameConstants";
 import {
@@ -88,7 +84,6 @@ function App() {
     board,
     puzzle,
     loading,
-    loadingMessage,
     gameId,
     outcome,
     newBestTime,
@@ -184,17 +179,6 @@ function App() {
     toggleNoteMode,
   ]);
 
-  const [loadingVisible, setLoadingVisible] = useState(false);
-
-  useEffect(() => {
-    if (!loading) return undefined;
-    const timer = setTimeout(() => setLoadingVisible(true), 200);
-    return () => {
-      clearTimeout(timer);
-      setLoadingVisible(false);
-    };
-  }, [loading]);
-
   const startNewGame = useCallback(() => {
     setDismissedGameId(null);
     handleNewGame();
@@ -255,15 +239,8 @@ function App() {
     }
   }, [board.length, loadDifficulties]);
 
-  const showConnectionCard = board.length === 0;
-  const showBoardLoadingOverlay = loading && board.length > 0 && loadingVisible;
-
   const gamePage = (
     <div className="app-container">
-      {showBoardLoadingOverlay && (
-        <ServerWakeOverlay loadingMessage={loadingMessage} />
-      )}
-
       {networkAlert && (
         <div className="game-toast game-toast-recovery" role="status" aria-live="polite">
           <span>{networkAlert.message}</span>
@@ -511,52 +488,48 @@ function App() {
       />
 
       <main className="main">
-        {showConnectionCard ? (
-          <ServerConnectionCard />
-        ) : (
-          <>
-            <div>
-              <Grid
-                board={board}
-                puzzle={puzzle}
-                notes={notes}
-                selected={selected}
-                setSelected={setSelected}
-                handleInput={handleInput}
-                isError={isError}
-                onTimerToggle={handleTimerToggle}
-                isTimerRunning={isTimerRunning}
-                isCompleted={isCompleted}
-                highlightedCell={highlightedCell}
-                hintInfo={hintInfo}
-              />
-            </div>
-            <div className="panel-wrapper">
-              <GamePanel
-                mistakes={mistakes}
-                time={time}
-                isTimerRunning={isTimerRunning}
-                selected={selected}
-                handleInput={handleInput}
-                onTimerToggle={handleTimerToggle}
-                onUndo={handleUndo}
-                onPencil={toggleNoteMode}
-                isNoteMode={isNoteMode}
-                onHintRequest={handleHintRequest}
-                hintsUsed={hintsUsed}
-                maxHints={maxHints}
-                completedNumbers={completedNumbers}
-                isCompleted={isCompleted}
-              />
-              <HintModal
-                show={!!hintInfo}
-                hintInfo={hintInfo}
-                onHintAccept={handleHintAccept}
-                onHintDismiss={handleHintDismiss}
-              />
-            </div>
-          </>
-        )}
+        <div>
+          <Grid
+            gameId={gameId}
+            board={board}
+            puzzle={puzzle}
+            notes={notes}
+            selected={selected}
+            setSelected={setSelected}
+            handleInput={handleInput}
+            isError={isError}
+            onTimerToggle={handleTimerToggle}
+            isTimerRunning={isTimerRunning}
+            isCompleted={isCompleted}
+            isLoading={loading}
+            highlightedCell={highlightedCell}
+            hintInfo={hintInfo}
+          />
+        </div>
+        <div className="panel-wrapper">
+          <GamePanel
+            mistakes={mistakes}
+            time={time}
+            isTimerRunning={isTimerRunning}
+            selected={selected}
+            handleInput={handleInput}
+            onTimerToggle={handleTimerToggle}
+            onUndo={handleUndo}
+            onPencil={toggleNoteMode}
+            isNoteMode={isNoteMode}
+            onHintRequest={handleHintRequest}
+            hintsUsed={hintsUsed}
+            maxHints={maxHints}
+            completedNumbers={completedNumbers}
+            isCompleted={isCompleted}
+          />
+          <HintModal
+            show={!!hintInfo}
+            hintInfo={hintInfo}
+            onHintAccept={handleHintAccept}
+            onHintDismiss={handleHintDismiss}
+          />
+        </div>
       </main>
       <HowToPlay />
       <Footer />

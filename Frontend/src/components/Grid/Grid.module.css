@@ -4,6 +4,83 @@
   position: relative;
 }
 
+.boardFrame {
+  position: relative;
+}
+
+.topProgress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(50, 90, 175, 0.16);
+  overflow: hidden;
+  z-index: 25;
+}
+
+.topProgressBar {
+  width: 38%;
+  height: 100%;
+  background: #325aaf;
+  border-radius: 999px;
+  animation: topProgressSlide 1.15s ease-in-out infinite;
+}
+
+.tableSwitching {
+  opacity: 0.56;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+.skeletonCell {
+  width: 54px;
+  height: 54px;
+  animation: skeletonWave 1.35s ease-in-out infinite;
+  animation-delay: calc((var(--r) + var(--c)) * 45ms);
+}
+
+.clueReveal {
+  opacity: 0;
+  animation: clueWaveReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc((var(--r) + var(--c)) * 25ms);
+}
+
+.paused .input.prefilled.clueReveal {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+@keyframes skeletonWave {
+  0%,
+  100% {
+    background-color: #f4f7fb;
+  }
+  50% {
+    background-color: #e2ebf5;
+  }
+}
+
+@keyframes clueWaveReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes topProgressSlide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(275%);
+  }
+}
+
 .paused .input,
 .paused .userValue,
 .paused .prefilled,
@@ -322,9 +399,13 @@
     padding: 10px 8px;
   }
 
-  .input {
+  .input,
+  .skeletonCell {
     width: 46px;
     height: 46px;
+  }
+
+  .input {
     font-size: 27px;
     line-height: 46px;
   }
@@ -335,9 +416,13 @@
     padding: 8px 4px;
   }
 
-  .input {
+  .input,
+  .skeletonCell {
     width: clamp(31px, 9.5vw, 46px);
     height: clamp(31px, 9.5vw, 46px);
+  }
+
+  .input {
     font-size: clamp(19px, 5.2vw, 27px);
     line-height: 1;
   }
@@ -349,5 +434,14 @@
   .playButton svg {
     width: 52px;
     height: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeletonCell,
+  .clueReveal,
+  .topProgressBar {
+    animation: none !important;
+    opacity: 1 !important;
   }
 }

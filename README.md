@@ -58,8 +58,8 @@ A full-stack Sudoku web application featuring server-authoritative gameplay, gue
 ## Engineering Highlights
 
 - **Server-authoritative gameplay:** The puzzle `solution` never leaves the backend — `GameResponse` exposes only `wrongCells`, `outcome` (`IN_PROGRESS` | `WON` | `LOST`), and server-tracked elapsed time.
-- **Unique-solution generator + async cache:** Backtracking `PuzzleGenerator` guarantees a unique solution for every generated puzzle across all 6 difficulty levels, backed by an async `PuzzleCache` pool for instant game startup.
-- **Concurrency-safe persistence & cleanup:** Notes persist via a targeted `@Modifying` `UPDATE` query so background note syncs never overwrite moves, paired with hourly `@Scheduled` cleanup of abandoned games older than 24 hours.
+- **Pre-generated puzzle bank + algebraic transforms:** 180 verified unique-solution seeds (30 per difficulty) are stored in `puzzles/puzzle-bank.json` and transformed per request (`1–9` digit permutation, row/band & column/stack shuffles, and optional transpose) for microsecond game creation with zero cold-start CPU warmup.
+- **In-memory active game cache & coalesced DB writes:** Active games stay in a bounded LRU cache with per-game synchronization so mid-game moves, timer syncs, and notes resolve in memory while coalesced background writes persist to the database (saving synchronously on game creation and completion).
 - **Polished, keyboard-first UX:** Smooth vertical odometer mistake counter, completed-digit numpad tickmarks, auto-pause on tab hide or route switch, and full mobile/tablet responsiveness.
 
 ---
@@ -103,7 +103,7 @@ graph TD
 ```text
 Sudoku/
 ├── Frontend/
-│   ├── public/                       # icon.png, _redirects (Netlify/CF SPA fallback)
+│   ├── public/                       # icon.svg, _redirects (Netlify/CF SPA fallback)
 │   ├── src/
 │   │   ├── components/
 │   │   │   ├── Auth/                 # LoginPage, RegisterPage, PasswordInput
@@ -138,8 +138,10 @@ Sudoku/
 │   │   ├── model/                    # GameState, MoveHistory
 │   │   ├── repository/               # GameRepository, UserRepository
 │   │   ├── service/                  # GameService, PuzzleCache, UserService
-│   │   └── util/                     # BoardUtils, BoardValidator, Generators, SmartHintGenerator
-│   ├── src/main/resources/application.properties
+│   │   ├── util/                     # BoardUtils, BoardValidator, Generators, PuzzleTransformer, SmartHintGenerator
+│   ├── src/main/resources/
+│   │   ├── puzzles/puzzle-bank.json  # 180 verified seed puzzles across all 6 difficulties
+│   │   └── application.properties
 │   ├── src/test/java/com/sudoku/     # SudokuLogicTests, SudokuApplicationTests
 │   └── Dockerfile                    # Multi-stage Maven + Temurin 17 JRE image
 ├── screenshots/
@@ -213,7 +215,6 @@ Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localho
 | `Backend/.env` | `DB_PASSWORD` | Database password | empty |
 | `Backend/.env` | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins | localhost origins |
 | `Backend/.env` | `DDL_AUTO` | Hibernate schema mode (`validate` / `update`) | `validate` |
-| `Backend/.env` | `SUDOKU_CACHE_POOL_SIZE` | Pre-generated puzzle pool size per difficulty | `1` |
 | `Backend/.env` | `SHOW_SQL` | Log SQL statements | `false` |
 | `Frontend/.env` | `VITE_API_BASE_URL` | Backend base URL for split deployments | empty (same-origin `/api`) |
 

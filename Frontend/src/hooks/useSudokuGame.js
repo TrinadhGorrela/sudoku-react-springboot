@@ -26,7 +26,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
   const [board, setBoard] = useState([]);
   const [puzzle, setPuzzle] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadingMessage, setLoadingMessage] = useState("Loading game...");
   const [wrongCells, setWrongCells] = useState([]);
   const [isCompleted, setIsCompleted] = useState(false);
   const [outcome, setOutcome] = useState("IN_PROGRESS");
@@ -181,7 +180,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
         wakeRetryTimerRef.current = null;
       }
       setLoading(true);
-      setLoadingMessage("Starting new game...");
       try {
         const gameData = await gameAPI.startGame(
           targetDifficulty,
@@ -249,7 +247,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
         wakeRetryTimerRef.current = null;
       }
       setLoading(true);
-      setLoadingMessage("Loading game...");
       try {
         const gameData = await gameAPI.getGame(savedGameId);
         if (!isMountedRef.current) return;
@@ -361,7 +358,6 @@ const useSudokuGame = (initialDifficulty = "MEDIUM", userId = null) => {
     board,
     puzzle,
     loading,
-    loadingMessage,
     isCompleted,
     outcome,
     newBestTime,
