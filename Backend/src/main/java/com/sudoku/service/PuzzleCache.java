@@ -4,27 +4,47 @@ import com.sudoku.enums.Difficulty;
 import com.sudoku.util.CompletedBoardGenerator;
 import com.sudoku.util.PuzzleGenerator;
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Queue;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 @Component
 public class PuzzleCache {
 
-    private static final int POOL_SIZE = 3;
+    @Value("${sudoku.cache.pool-size:2}")
+    private int poolSize = 2;
+
+    @Value("${sudoku.cache.warmup-enabled:true}")
+    private boolean warmupEnabled = true;
 
     private final java.util.Map<Difficulty, Queue<PuzzlePair>> pools = new ConcurrentHashMap<>();
     private final Set<Difficulty> warming = ConcurrentHashMap.newKeySet();
+    private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
+        Thread thread = new Thread(runnable, "puzzle-cache-worker");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     @PostConstruct
     public void warmUp() {
+        if (!warmupEnabled) {
+            return;
+        }
         for (Difficulty difficulty : Difficulty.values()) {
             replenish(difficulty);
         }
+    }
+
+    @PreDestroy
+    public void shutdown() {
+        executor.shutdownNow();
     }
 
     public PuzzlePair get(Difficulty difficulty) {
@@ -38,14 +58,15 @@ public class PuzzleCache {
     }
 
     private void replenish(Difficulty difficulty) {
+        int targetSize = Math.max(1, poolSize);
         Queue<PuzzlePair> pool = pools.computeIfAbsent(difficulty, key -> new ConcurrentLinkedQueue<>());
-        if (pool.size() >= POOL_SIZE || !warming.add(difficulty)) {
+        if (pool.size() >= targetSize || !warming.add(difficulty)) {
             return;
         }
 
-        CompletableFuture.runAsync(() -> {
+        executor.execute(() -> {
             try {
-                while (pool.size() < POOL_SIZE) {
+                while (pool.size() < targetSize && !Thread.currentThread().isInterrupted()) {
                     pool.offer(generate(difficulty));
                 }
             } finally {

@@ -68,7 +68,7 @@ public class GameController {
     @PostMapping("/{gameId}/notes")
     public ResponseEntity<?> updateNotes(
             @PathVariable String gameId,
-            @RequestBody NotesUpdateRequest request) {
+            @Validated @RequestBody NotesUpdateRequest request) {
         return ResponseEntity.ok(new GameResponse(gameService.saveNotes(gameId, request.getNotes())));
     }
 

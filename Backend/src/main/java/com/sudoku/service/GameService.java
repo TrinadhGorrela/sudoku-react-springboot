@@ -252,11 +252,33 @@ public class GameService {
 
     @Transactional
     public GameState saveNotes(String gameId, List<List<List<Integer>>> notes) {
+        validateNotesGrid(notes);
         int updated = gameRepository.updateNotesByGameId(gameId, gameMapper.serializeNotesPublic(notes));
         if (updated == 0) {
             throw new GameExceptions.NotFound(gameId);
         }
         return getGameState(gameId);
+    }
+
+    private void validateNotesGrid(List<List<List<Integer>>> notes) {
+        if (notes == null || notes.size() != GameConstants.GRID_SIZE) {
+            throw new IllegalArgumentException("Notes grid must have 9 rows");
+        }
+        for (List<List<Integer>> row : notes) {
+            if (row == null || row.size() != GameConstants.GRID_SIZE) {
+                throw new IllegalArgumentException("Each notes row must have 9 cells");
+            }
+            for (List<Integer> cellNotes : row) {
+                if (cellNotes == null || cellNotes.size() > GameConstants.GRID_SIZE) {
+                    throw new IllegalArgumentException("Cell notes cannot exceed 9 digits");
+                }
+                for (Integer digit : cellNotes) {
+                    if (digit == null || digit < 1 || digit > GameConstants.GRID_SIZE) {
+                        throw new IllegalArgumentException("Note digits must be between 1 and 9");
+                    }
+                }
+            }
+        }
     }
 
     @Transactional

@@ -39,7 +39,7 @@ export default function useGameTimer({
   const toggleLockRef = useRef(false);
 
   const runTimerChange = useCallback(
-    async (action) => {
+    async (action, fetchOptions = {}) => {
       const state = stateRef.current;
       if (
         loading ||
@@ -56,7 +56,7 @@ export default function useGameTimer({
       try {
         const gameData =
           action === "pause"
-            ? await gameAPI.pauseTimer(state.gameId)
+            ? await gameAPI.pauseTimer(state.gameId, fetchOptions)
             : await gameAPI.resumeTimer(state.gameId);
         applyServerSummary(gameData);
       } catch (error) {
@@ -69,10 +69,13 @@ export default function useGameTimer({
     [applyServerSummary, loading, setIsProcessing, stateRef],
   );
 
-  const pauseTimerIfRunning = useCallback(async () => {
-    if (!stateRef.current.isTimerRunning || stateRef.current.isCompleted) return;
-    await runTimerChange("pause");
-  }, [runTimerChange, stateRef]);
+  const pauseTimerIfRunning = useCallback(
+    async (fetchOptions = {}) => {
+      if (!stateRef.current.isTimerRunning || stateRef.current.isCompleted) return;
+      await runTimerChange("pause", fetchOptions);
+    },
+    [runTimerChange, stateRef],
+  );
 
   const resumeTimerIfPaused = useCallback(async () => {
     if (stateRef.current.isTimerRunning || stateRef.current.isCompleted) return;
@@ -87,7 +90,7 @@ export default function useGameTimer({
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
-        pauseTimerIfRunning();
+        pauseTimerIfRunning({ keepalive: true });
       }
     };
     document.addEventListener("visibilitychange", handleVisibilityChange);

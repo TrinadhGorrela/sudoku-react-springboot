@@ -1,6 +1,6 @@
 import { GRID_SIZE } from "../constants/gameConstants";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "";
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/+$/, "");
 const API_BASE_URL = `${API_BASE}/api/game`;
 const USER_API_URL = `${API_BASE}/api/user`;
 
@@ -56,7 +56,7 @@ async function apiCall(url, options = {}) {
       error.message.includes("NetworkError")
     ) {
       throw new Error(
-        "Backend server is not running. Please start the backend on port 8080.",
+        "Unable to reach the server. Please check your connection or try again in a moment.",
       );
     }
     throw error;
@@ -164,10 +164,11 @@ export const gameAPI = {
     return formatGameData(data);
   },
 
-  pauseTimer: async (gameId) => {
+  pauseTimer: async (gameId, fetchOptions = {}) => {
     const data = await apiCall(`${API_BASE_URL}/${gameId}/timer/pause`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      ...fetchOptions,
     });
     return formatGameData(data);
   },

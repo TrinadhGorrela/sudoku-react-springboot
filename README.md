@@ -67,8 +67,8 @@ A full-stack Sudoku web application featuring server-authoritative gameplay, gue
 | Layer | Technologies |
 | --- | --- |
 | **Frontend** | React 19, React Router 7, Vite 7, React-Bootstrap / Bootstrap 5, CSS Modules, Fetch API, `react-confetti` |
-| **Backend** | Java 17, Spring Boot 3.5.16, Spring Data JPA / Hibernate, Jakarta Validation, Lombok, jBCrypt |
-| **Database** | MySQL 8 |
+| **Backend** | Java 17, Spring Boot 3.5.16, Spring Data JPA / Hibernate, Spring Boot Actuator, Jakarta Validation, Lombok, jBCrypt |
+| **Database & Infra** | MySQL 8, Docker, Vercel |
 
 ---
 
@@ -128,7 +128,8 @@ Sudoku/
 │   │   ├── service/                  # GameService, PuzzleCache, UserService
 │   │   └── util/                     # BoardUtils, BoardValidator, Generators, SmartHintGenerator
 │   ├── src/main/resources/application.properties
-│   └── src/test/java/com/sudoku/     # SudokuLogicTests, SudokuApplicationTests
+│   ├── src/test/java/com/sudoku/     # SudokuLogicTests, SudokuApplicationTests
+│   └── Dockerfile                    # Multi-stage Maven + Temurin 17 JRE image
 ├── screenshots/
 │   ├── home.png
 │   ├── how-to-play.png
@@ -194,12 +195,13 @@ Frontend runs on `http://localhost:5173` (Vite proxies `/api` to `http://localho
 
 | File | Variable | Description | Default |
 | --- | --- | --- | --- |
-| `Backend/.env` | `SERVER_PORT` | Backend port | `8080` |
+| `Backend/.env` | `PORT` / `SERVER_PORT` | Backend port (`PORT` takes precedence on PaaS) | `8080` |
 | `Backend/.env` | `DB_URL` | MySQL JDBC URL | `jdbc:mysql://localhost:3306/sudoku_db...` |
 | `Backend/.env` | `DB_USERNAME` | Database username | `root` |
 | `Backend/.env` | `DB_PASSWORD` | Database password | empty |
 | `Backend/.env` | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins | localhost origins |
-| `Backend/.env` | `DDL_AUTO` | Hibernate schema mode (`update` / `validate`) | `update` |
+| `Backend/.env` | `DDL_AUTO` | Hibernate schema mode (`validate` / `update`) | `validate` |
+| `Backend/.env` | `SUDOKU_CACHE_POOL_SIZE` | Pre-generated puzzle pool size per difficulty | `2` |
 | `Backend/.env` | `SHOW_SQL` | Log SQL statements | `false` |
 | `Frontend/.env` | `VITE_API_BASE_URL` | Backend base URL for split deployments | empty (same-origin `/api`) |
 
@@ -296,16 +298,8 @@ cd Frontend && npm run lint && npm run build
 
 Configure an `index.html` SPA fallback when serving `Frontend/dist` so direct navigation or refreshes on `/login`, `/register`, and `/stats` work cleanly:
 
-- **Vercel:** Included in `Frontend/vercel.json` (`/(.*) -> /index.html`).
-- **Netlify / Cloudflare Pages:** Included in `Frontend/public/_redirects` (`/* /index.html 200`).
-- **Nginx:**
-  ```nginx
-  location / {
-    try_files $uri $uri/ /index.html;
-  }
-  ```
-- **Spring Boot static hosting:** Forward non-API extensionless paths (`/{path:[^\\.]*}`) to `forward:/index.html`.
-- Set `DDL_AUTO=validate` (or use migrations) and configure `CORS_ALLOWED_ORIGINS` to your deployed frontend origin.
+- **Backend (Docker):** Deploy `Backend/` using `Backend/Dockerfile`, configure `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DDL_AUTO=validate`, and `CORS_ALLOWED_ORIGINS` (with `/actuator/health` serving healthchecks).
+- **Vercel / Netlify / Nginx / Spring Boot SPA fallback:** Included in `Frontend/vercel.json` (`/(.*) -> /index.html`) and `Frontend/public/_redirects` (`/* /index.html 200`), or use `try_files $uri $uri/ /index.html;` on Nginx.
 
 ---
 
