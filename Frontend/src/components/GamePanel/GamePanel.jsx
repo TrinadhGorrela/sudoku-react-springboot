@@ -23,24 +23,24 @@ const MemoizedNumpad = React.memo(
                 [styles.numBtnCompleted]: isDone,
               })}
               disabled={disabled}
+              title={isDone ? `${num} completed` : undefined}
               aria-label={isDone ? `${num} (all placed)` : String(num)}
             >
-              <span>{num}</span>
-              {isDone && (
+              {isDone ? (
                 <span className={styles.numCheck} aria-hidden="true">
                   <svg
-                    width="11"
-                    height="11"
                     viewBox="0 0 16 16"
                     fill="none"
                     stroke="currentColor"
-                    strokeWidth="2.6"
+                    strokeWidth="2.4"
                     strokeLinecap="round"
                     strokeLinejoin="round"
                   >
                     <polyline points="2.5 8.5 6.5 12.5 13.5 4.5" />
                   </svg>
                 </span>
+              ) : (
+                <span>{num}</span>
               )}
             </button>
           );

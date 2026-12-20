@@ -210,6 +210,9 @@
 .numBtn {
   position: relative;
   height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 36px;
   font-weight: 400;
   color: #325aaf;
@@ -229,28 +232,25 @@
 }
 
 .numBtnCompleted {
-  background-color: #f3f6fa;
-  color: #9aa7b8;
-  opacity: 0.72;
+  background-color: #eef2f7;
+  color: #8f9eb2;
+  opacity: 0.78;
 }
 
 .numBtnCompleted:hover:not(:disabled) {
-  background-color: #eaedf4;
+  background-color: #e6ebf2;
 }
 
 .numCheck {
-  position: absolute;
-  top: 5px;
-  right: 6px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background-color: #e2ebf3;
-  color: #325aaf;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   line-height: 1;
+}
+
+.numCheck svg {
+  width: 24px;
+  height: 24px;
 }
 
 @media (max-width: 940px) {
@@ -278,16 +278,9 @@
     font-size: 24px;
   }
 
-  .numCheck {
-    top: 3px;
-    right: 3px;
-    width: 13px;
-    height: 13px;
-  }
-
   .numCheck svg {
-    width: 9px;
-    height: 9px;
+    width: 18px;
+    height: 18px;
   }
 }
 
@@ -312,15 +305,8 @@
     font-size: 22px;
   }
 
-  .numCheck {
-    top: 2px;
-    right: 2px;
-    width: 12px;
-    height: 12px;
-  }
-
   .numCheck svg {
-    width: 8px;
-    height: 8px;
+    width: 17px;
+    height: 17px;
   }
 }
